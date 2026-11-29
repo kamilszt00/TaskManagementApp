@@ -24,6 +24,14 @@
             <mat-icon class="user-avatar">account_circle</mat-icon>
             <span class="user-name">{{ user.username }}</span>
             <span class="user-id">ID {{ user.id }}</span>
+            <!-- Hidden on your own row: an admin should not delete the account they are logged in with -->
+            @if (user.username !== authService.username()) {
+              <button type="button" mat-icon-button class="user-delete"
+                      [attr.aria-label]="'Delete user ' + user.username"
+                      (click)="onDelete(user)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            }
           </li>
         } @empty {
           <li class="users-empty">{{ section.empty }}</li>

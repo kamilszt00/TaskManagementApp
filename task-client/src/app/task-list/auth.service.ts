@@ -13,7 +13,8 @@ export class AuthService {
   token = signal<string | null>(localStorage.getItem(this.TOKEN_KEY));
 
 
-  role = computed(()=> {
+  // The decoded JWT payload, shared by role and username below
+  private payload = computed(()=> {
     const token = this.token();
     if (!token) {
       return null;
@@ -23,10 +24,11 @@ export class AuthService {
 
     const payloadBase64 = payload.replaceAll('-', '+').replaceAll('_', '/');
     const text = atob(payloadBase64);
-    const data = JSON.parse(text);
-
-    return data.role as Role;
+    return JSON.parse(text);
   })
+  role = computed(() => (this.payload()?.role ?? null) as Role | null);
+  // The backend puts the username in the standard "sub" (subject) claim
+  username = computed(() => (this.payload()?.sub ?? null) as string | null);
   canManage = computed(() => this.role() === 'MANAGER' || this.role() === 'ADMIN');
   isAdmin = computed(() => this.role() === 'ADMIN');
 

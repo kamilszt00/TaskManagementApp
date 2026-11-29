@@ -9,18 +9,18 @@ Part 1 is what the frontend needs to work for all three roles. Part 2 is everyth
 - [x] Task details: delete (with a confirmation dialog)
 - [x] Task details: reassign (dropdown of project members)
 - [x] Task details: edit
-- [ ] Edit project: name and description
+- [x] Edit project: name and description
 
 ### Admin frontend
-- [ ] Users page: list users (admin only, with a Users link in the toolbar)
-- [ ] Users page: create user (username, email, password, role)
+- [x] Users page: list users (admin only, with a Users link in the toolbar)
+- [x] Users page: create user (username, email, password, role)
 - [ ] Users page: delete user
 - [ ] Create project: name, description, manager dropdown (`GET /user?role=MANAGER`)
 - [ ] Delete project, with confirmation
-- [ ] Merge projects, with confirmation
+- [ ] Merge projects, with confirmation (same endpoint and dialog as delete, so do both together)
 
 ### Needed on the phone
-- [ ] Add `/projects` and `/projects/**`, and the new `/users` page, to `permitAll()` and to `WebController`'s `@GetMapping`
+- [ ] Add `/projects`, `/projects/**`, `/users` and `/users/**` to `permitAll()` (`SecurityConfig.java:41`) and to `WebController`'s `@GetMapping` (`WebController.java:9`). `/tasks/**` is already there and covers `tasks/new` and `tasks/:id/edit`
 
 ---
 
@@ -45,6 +45,42 @@ Part 1 is what the frontend needs to work for all three roles. Part 2 is everyth
   - [ ] Test accounts for employee, manager, and admin
   - [ ] Plan for running Spring, the database, and the tunnel on the laptop during the presentation
 
+## Requirements table gaps (checked 2026-11-28)
+
+The course table is written for Kotlin/Android. The professor accepted a Java + Angular PWA version that matches each row.
+
+Already covered: language (Java 21, TypeScript), environment (IntelliJ, Angular CLI, PWA instead of Android), architecture (backend in layers controller → service → repository with DTOs and MapStruct; frontend components = View, services with signals = ViewModel), Material Design 3 (Angular Material M3 theme), database (MySQL), network (REST, `HttpClient` + `authInterceptor` instead of Retrofit), asynchronous code (RxJS `Observable` instead of Flow), state (signals in services), navigation (Angular Router with `authGuard`/`roleGuard`), Git (commit history, GitHub Actions CI).
+
+### Testing (weakest row)
+- [ ] Fix the 2 failing specs: `task-card.spec.ts` and `project-details.spec.ts` need router and HTTP providers like `task-details.spec.ts`
+- [ ] UI tests that check behaviour, not only "should create":
+  - [ ] Login form is invalid when empty
+  - [ ] `roleGuard` sends an EMPLOYEE away from `/users`
+  - [ ] Reassign button is hidden for a completed task
+- [ ] Backend unit tests for `UserService` and `AuthService` (now only `TaskService` and `ProjectService`)
+
+### Settings storage
+- [ ] One user setting kept in `localStorage`, e.g. a dark/light theme switch in the toolbar (now only the JWT is stored, which is a weak fit for this row)
+
+### Error handling and security
+- [ ] `GlobalExceptionHandler`: the catch-all `Exception` handler sends `ex.getMessage()` with a 500, which exposes internal details; return a general message instead
+- [ ] Handler for `InvalidUserRoleException` (assigning a non-manager to a project returns 500)
+- [ ] Network errors in the frontend: when the server can't be reached (`err.status === 0`), show "No connection to the server" instead of the fallback text
+- [ ] `TaskService.start()` only does `console.log` on error, so the user sees nothing; `complete()` reads `err.error.message` without `?.` (empty error box on a network error)
+
+### Documentation
+- [ ] Rewrite `README.md`: it describes only the old backend API, the endpoint table is incomplete, nothing about the frontend, and the code blocks are broken (`\`\`\``)
+- [ ] Run instructions: environment variables (`DB_HOST`, `DB_USER`, …), building the frontend into `static/`, Docker
+- [ ] Architecture description: the layers, the MVVM mapping, how JWT authentication works
+- [ ] Functional docs: what EMPLOYEE, MANAGER and ADMIN can see and do
+- [ ] Security decisions: token storage in `localStorage`, stateless JWT logout, 401 vs 403
+- [ ] Requirements table: each Kotlin requirement next to its Java/PWA equivalent (the "Already covered" list above), for the professor
+- [ ] Functional and non-functional requirements (second table), one line each on how the app meets them:
+  - CRUD: tasks, projects, users (after Part 1); validation: `Validators` + `mat-error` in forms, `@Valid` on the backend; 11 screens; navigation with ids in the URL; data persisted in MySQL, login kept in `localStorage`
+  - Main thread: all HTTP is asynchronous (RxJS), nothing heavy is computed in the browser
+  - Configuration change: the state is rebuilt from the URL and `localStorage`, so rotation and refresh keep the user on the same screen (needs the phone routes fix from Part 1)
+  - Accessibility: `aria-label` on icon-only buttons, `alt` on the logo, status shown as text next to the icon, M3 theme contrast
+
 ## B. Should have
 
 - [ ] Handler for `MethodArgumentTypeMismatchException`, returning 400
@@ -63,11 +99,5 @@ Part 1 is what the frontend needs to work for all three roles. Part 2 is everyth
 ## C. For the final thesis version
 
 - [ ] Ask the instructor which requirements from the requirements table are mandatory
-- [ ] Frontend unit tests (services, guards)
-- [ ] UI tests, if required
-- [ ] Documentation:
-  - [ ] Run instructions
-  - [ ] Architecture description, including the MVVM mapping
-  - [ ] What each role can see and do
-  - [ ] Security decisions: token storage in `localStorage`, stateless JWT logout, 401 vs 403
+- [ ] Frontend unit tests for the services (the guard and UI tests are in "Requirements table gaps")
 - [ ] Show names instead of ids in details (project name, assignee username)

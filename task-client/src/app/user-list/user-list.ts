@@ -2,17 +2,23 @@ import {Component, inject} from '@angular/core';
 import {MatCardModule} from '@angular/material/card';
 import {MatIcon} from '@angular/material/icon';
 import {UserService} from '../userService';
-import {MatButton} from '@angular/material/button';
+import {MatButton, MatIconButton} from '@angular/material/button';
 import {RouterLink} from '@angular/router';
+import {MatDialog} from '@angular/material/dialog';
+import {ConfirmDialog} from '../confirm-dialog/confirm-dialog';
+import {AuthService} from '../task-list/auth.service';
+import {User} from '../user.model';
 
 @Component({
-  imports: [MatCardModule, MatIcon, MatButton, RouterLink],
+  imports: [MatCardModule, MatIcon, MatButton, MatIconButton, RouterLink],
   selector: 'app-user-list',
   styleUrl: './user-list.css',
   templateUrl: './user-list.html',
 })
 export class UserList {
   userService = inject(UserService);
+  authService = inject(AuthService);
+  dialog = inject(MatDialog);
 
   // One card per role. `users` is the signal itself (no parentheses), the template reads it with users()
   readonly sections = [
@@ -27,5 +33,15 @@ export class UserList {
     this.userService.loadEmployees();
     this.userService.loadManagers();
     this.userService.loadAdmins();
+  }
+
+  onDelete(user: User) {
+    this.dialog.open(ConfirmDialog, {
+      data: {title: "Delete user", message: `Do you want to delete the user "${user.username}"?`}
+    }).afterClosed().subscribe(confirmed => {
+      if (confirmed) {
+        this.userService.deleteUser(user.id);
+      }
+    });
   }
 }

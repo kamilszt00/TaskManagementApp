@@ -67,6 +67,12 @@
   font-size: 14px;
 }
 
+/* mat-icon-button is 48px, so it already meets the 44px minimum */
+.user-delete {
+  flex-shrink: 0;
+  color: #b3261e;
+}
+
 .users-empty {
   padding: 16px 0;
   text-align: center;

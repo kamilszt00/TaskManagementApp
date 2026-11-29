@@ -49,6 +49,20 @@ export class UserService {
     })
   }
 
+  deleteUser(id: number) {
+    this.httpClient.delete(`${environment.apiUrl}/user/${id}`).subscribe({
+      next: () => {
+        this.errorMessage.set(null);
+        // We don't know which role list the user was in, so reload all three
+        this.loadEmployees();
+        this.loadManagers();
+        this.loadAdmins();
+      },
+      // A user who still manages a project, is a member, or has tasks returns only the generic 400
+      error: () => this.errorMessage.set("Cannot delete the user. They may still be assigned to a project or have tasks.")
+    })
+  }
+
   clear() {
     this.errorMessage.set(null);
     this.employees.set([]);
