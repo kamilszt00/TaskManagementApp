@@ -8,6 +8,7 @@ import {TaskEdit} from './task-edit/task-edit';
 import {ProjectList} from './project-list/project-list';
 import {ProjectDetails} from './project-details/project-details';
 import {ProjectEdit} from './project-edit/project-edit';
+import {ProjectCreate} from './project-create/project-create';
 import {UserList} from './user-list/user-list';
 import {UserCreate} from './user-create/user-create';
 import {roleGuard} from './role-guard';
@@ -53,6 +54,13 @@ export const routes: Routes = [
     title:'Your projects',
     component: ProjectList,
     canActivate: [authGuard]
+  },
+  {
+    // Before 'projects/:id', otherwise the router reads "new" as a project id
+    path: 'projects/new',
+    title: 'Create new project',
+    component: ProjectCreate,
+    canActivate: [authGuard, roleGuard(['ADMIN'])]
   },
   {
     path: 'projects/:id/edit',

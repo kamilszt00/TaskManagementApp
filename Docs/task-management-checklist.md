@@ -14,7 +14,7 @@ Part 1 is what the frontend needs to work for all three roles. Part 2 is everyth
 ### Admin frontend
 - [x] Users page: list users (admin only, with a Users link in the toolbar)
 - [x] Users page: create user (username, email, password, role)
-- [ ] Users page: delete user
+- [x] Users page: delete user
 - [ ] Create project: name, description, manager dropdown (`GET /user?role=MANAGER`)
 - [ ] Delete project, with confirmation
 - [ ] Merge projects, with confirmation (same endpoint and dialog as delete, so do both together)

@@ -1,0 +1,51 @@
+<div class="form-card">
+  <h1>Create new project</h1>
+
+  <form [formGroup]="projectCreateForm" (ngSubmit)="onSubmit()">
+
+    <mat-form-field class="field">
+      <mat-label>Project name</mat-label>
+      <input type="text" formControlName="name" matInput required autocomplete="off"/>
+      @if (projectCreateForm.controls.name.hasError('required')) {
+        <mat-error>Please add a project name</mat-error>
+      } @else if (projectCreateForm.controls.name.hasError('maxlength')) {
+        <mat-error>Name cannot be longer than {{ maxNameLength }} characters</mat-error>
+      }
+    </mat-form-field>
+
+    <!-- A normal input, not a textarea: the backend rejects descriptions with line breaks -->
+    <mat-form-field class="field">
+      <mat-label>Description</mat-label>
+      <input type="text" formControlName="description" matInput required autocomplete="off"/>
+      @if (projectCreateForm.controls.description.hasError('required')) {
+        <mat-error>Please add a description</mat-error>
+      } @else if (projectCreateForm.controls.description.hasError('maxlength')) {
+        <mat-error>Description cannot be longer than {{ maxDescriptionLength }} characters</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field class="field">
+      <mat-label>Manager</mat-label>
+      <mat-select formControlName="managerID" required>
+        @for (manager of userService.managers(); track manager.id) {
+          <mat-option [value]="manager.id">{{ manager.username }}</mat-option>
+        } @empty {
+          <!-- An empty mat-select does not open, so show why there is nothing to pick -->
+          <mat-option disabled>No managers yet. Create a manager user first.</mat-option>
+        }
+      </mat-select>
+      @if (projectCreateForm.controls.managerID.hasError('required')) {
+        <mat-error>Please choose a manager</mat-error>
+      }
+    </mat-form-field>
+
+    @if (projectService.errorMessage() ?? userService.errorMessage(); as error) {
+      <p class="form-error">{{ error }}</p>
+    }
+    <button type="submit" mat-flat-button class="form-button" [disabled]="!projectCreateForm.valid">
+      <mat-icon>create_new_folder</mat-icon>
+      Create project
+    </button>
+    <button type="button" mat-stroked-button class="form-button" routerLink="/projects">Cancel</button>
+  </form>
+</div>

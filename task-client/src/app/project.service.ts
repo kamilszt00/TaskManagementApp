@@ -1,7 +1,7 @@
 import {inject, Service, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Router} from '@angular/router';
-import {Project, UpdateProjectRequest} from './project.model';
+import {CreateProjectRequest, Project, UpdateProjectRequest} from './project.model';
 import {environment} from '../environments/environment';
 import {User} from './user.model';
 
@@ -32,6 +32,17 @@ export class ProjectService {
         this.errorMessage.set(null);
       },
       error: err => this.errorMessage.set("Could not load the project")
+    })
+  }
+
+  createProject(request: CreateProjectRequest) {
+    this.httpClient.post<Project>(`${environment.apiUrl}/project`, request).subscribe({
+      next: project => {
+        this.errorMessage.set(null);
+        // The backend returns the saved project, so we can open it by its new id
+        this.router.navigate(['/projects', project.id]);
+      },
+      error: () => this.errorMessage.set("Cannot create the project")
     })
   }
 

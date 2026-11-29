@@ -94,3 +94,10 @@
   background: #fdecea;
   color: #b3261e;
 }
+
+/* Same as the "New user" button on the Users page */
+.new-project {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 16px;
+}

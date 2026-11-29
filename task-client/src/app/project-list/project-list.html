@@ -4,6 +4,13 @@
     <span class="projects-header-count">{{ projectService.projects().length }}</span>
   </div>
 
+  @if (authService.isAdmin()) {
+    <button mat-flat-button class="new-project" routerLink="/projects/new">
+      <mat-icon>create_new_folder</mat-icon>
+      New project
+    </button>
+  }
+
   @if (projectService.errorMessage(); as error) {
     <p class="project-error">{{ error }}</p>
   }
