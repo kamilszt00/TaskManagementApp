@@ -38,7 +38,7 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/authenticate", "/", "/index.html", "/*.js", "/*.css", "/favicon.ico",
-                                "/login", "/tasks", "/tasks/**","/manifest.webmanifest","/ngsw.json","/icons/**").permitAll()
+                                "/login", "/tasks", "/tasks/**", "/projects", "/projects/**", "/users", "/users/**","/manifest.webmanifest","/ngsw.json","/icons/**").permitAll()
                         .anyRequest().authenticated());
         http.cors(Customizer.withDefaults());
         http.exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));

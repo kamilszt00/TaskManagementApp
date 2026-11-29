@@ -56,6 +56,20 @@ export class ProjectService {
     })
   }
 
+  // The backend has no plain delete: unfinished tasks move to targetProjectId, completed ones are deleted
+  deleteProject(id: number, targetProjectId: number) {
+    this.httpClient.delete(`${environment.apiUrl}/project/${id}`, {params: {projectId: targetProjectId}}).subscribe({
+      next: () => {
+        this.errorMessage.set(null);
+        this.selectedProject.set(null);
+        // Back to the list, not to /projects/<target>: going from one project page to another
+        // reuses the same ProjectDetails, its constructor does not run again and it would show stale data
+        this.router.navigate(['/projects']);
+      },
+      error: () => this.errorMessage.set("Cannot delete the project")
+    })
+  }
+
   loadMembers(id:number) {
     this.httpClient.get<User[]>(`${environment.apiUrl}/project/${id}/assignees`).subscribe({
       next: users => {

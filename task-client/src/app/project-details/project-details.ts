@@ -14,6 +14,7 @@ import {MatOption, MatSelect} from '@angular/material/select';
 import {MatDialog} from '@angular/material/dialog';
 import {User} from '../user.model';
 import {ConfirmDialog} from '../confirm-dialog/confirm-dialog';
+import {ProjectDeleteDialog} from '../project-delete-dialog/project-delete-dialog';
 
 @Component({
   imports: [
@@ -49,6 +50,10 @@ export class ProjectDetails {
 
   );
   protected readonly projectId = Number(this.route.snapshot.paramMap.get('id'));
+  // Every project except this one: the places the unfinished tasks can be moved to
+  otherProjects = computed(() =>
+    this.projectService.projects().filter(p => p.id !== this.projectId)
+  );
   selectedEmployee = new FormControl<number | null>(null);
 
   constructor() {
@@ -68,6 +73,19 @@ export class ProjectDetails {
           this.projectService.removeMembers(this.projectId, user.id);
         }
       })
+  }
+
+  onDeleteProject() {
+    // For an admin, "my projects" is every project. The list may be empty if the page was opened directly
+    this.projectService.loadMyProjects();
+    this.dialog.open(ProjectDeleteDialog, {
+      data: {projectName: this.projectService.selectedProject()?.name, projects: this.otherProjects}
+    }).afterClosed().subscribe(targetProjectId => {
+      // null on Cancel, undefined when closed by clicking outside
+      if (targetProjectId) {
+        this.projectService.deleteProject(this.projectId, targetProjectId);
+      }
+    });
   }
 
   onAddMember() {

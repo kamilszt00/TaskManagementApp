@@ -82,6 +82,12 @@
       Edit project
     </button>
   }
+  @if (authService.isAdmin()) {
+    <button type="button" mat-stroked-button class="delete-project" (click)="onDeleteProject()">
+      <mat-icon>delete</mat-icon>
+      Delete / merge project
+    </button>
+  }
 
   @if (taskService.errorMessage(); as error) {
     <p class="project-error">{{ error }}</p>

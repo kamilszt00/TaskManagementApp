@@ -15,12 +15,12 @@ Part 1 is what the frontend needs to work for all three roles. Part 2 is everyth
 - [x] Users page: list users (admin only, with a Users link in the toolbar)
 - [x] Users page: create user (username, email, password, role)
 - [x] Users page: delete user
-- [ ] Create project: name, description, manager dropdown (`GET /user?role=MANAGER`)
-- [ ] Delete project, with confirmation
-- [ ] Merge projects, with confirmation (same endpoint and dialog as delete, so do both together)
+- [x] Create project: name, description, manager dropdown (`GET /user?role=MANAGER`)
+- [x] Delete project, with confirmation
+- [x] Merge projects, with confirmation (same endpoint and dialog as delete, so do both together)
 
 ### Needed on the phone
-- [ ] Add `/projects`, `/projects/**`, `/users` and `/users/**` to `permitAll()` (`SecurityConfig.java:41`) and to `WebController`'s `@GetMapping` (`WebController.java:9`). `/tasks/**` is already there and covers `tasks/new` and `tasks/:id/edit`
+- [x] Add `/projects`, `/projects/**`, `/users` and `/users/**` to `permitAll()` (`SecurityConfig.java:41`) and to `WebController`'s `@GetMapping` (`WebController.java:9`). `/tasks/**` is already there and covers `tasks/new` and `tasks/:id/edit`
 
 ---
 
