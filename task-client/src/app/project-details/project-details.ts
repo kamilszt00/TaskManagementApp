@@ -14,7 +14,7 @@ import {MatOption, MatSelect} from '@angular/material/select';
 import {MatDialog} from '@angular/material/dialog';
 import {User} from '../user.model';
 import {ConfirmDialog} from '../confirm-dialog/confirm-dialog';
-import {ProjectDeleteDialog} from '../project-delete-dialog/project-delete-dialog';
+import {ProjectDeleteDialog, ProjectDeleteDialogResult} from '../project-delete-dialog/project-delete-dialog';
 
 @Component({
   imports: [
@@ -80,10 +80,10 @@ export class ProjectDetails {
     this.projectService.loadMyProjects();
     this.dialog.open(ProjectDeleteDialog, {
       data: {projectName: this.projectService.selectedProject()?.name, projects: this.otherProjects}
-    }).afterClosed().subscribe(targetProjectId => {
+    }).afterClosed().subscribe((result?: ProjectDeleteDialogResult | null) => {
       // null on Cancel, undefined when closed by clicking outside
-      if (targetProjectId) {
-        this.projectService.deleteProject(this.projectId, targetProjectId);
+      if (result) {
+        this.projectService.deleteProject(this.projectId, result.targetProjectId);
       }
     });
   }

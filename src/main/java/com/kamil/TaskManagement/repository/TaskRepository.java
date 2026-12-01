@@ -31,5 +31,7 @@ public interface TaskRepository extends JpaRepository<Task,Integer> {
 
     List<Task> findAllByProject(Project project);
 
+    List<Task> findAllByProjectAndStatus(Project project, TaskStatus status);
+
     List<Task> findAllByProjectAndUser(Project project, User user);
 }

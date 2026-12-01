@@ -41,7 +41,7 @@ public class ProjectController {
 
     @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("/project/{id}")
-    public ResponseEntity<ProjectResponse> deleteProject(@PathVariable Integer id,@RequestParam Integer projectId) {
+    public ResponseEntity<Void> deleteProject(@PathVariable Integer id,@RequestParam(required = false) Integer projectId) {
         return projectService.deleteProject(id, projectId);
     }
 

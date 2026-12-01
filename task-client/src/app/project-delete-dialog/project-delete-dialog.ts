@@ -12,7 +12,15 @@ export interface ProjectDeleteDialogData {
   projects: Signal<Project[]>;
 }
 
-// Like ConfirmDialog, but it closes with the id of the chosen target project (or null on Cancel)
+// What Delete closes the dialog with. targetProjectId null: delete the unfinished tasks too
+export interface ProjectDeleteDialogResult {
+  targetProjectId: number | null;
+}
+
+// Option value for "do not move the tasks, delete them"
+const DELETE_ALL = 'deleteAll';
+
+// Like ConfirmDialog, but it closes with a ProjectDeleteDialogResult (or null on Cancel)
 @Component({
   imports: [MatDialogModule, MatButton, ReactiveFormsModule, MatFormField, MatLabel, MatSelect, MatOption],
   selector: 'app-project-delete-dialog',
@@ -21,5 +29,11 @@ export interface ProjectDeleteDialogData {
 })
 export class ProjectDeleteDialog {
   data = inject<ProjectDeleteDialogData>(MAT_DIALOG_DATA);
-  targetProject = new FormControl<number | null>(null, Validators.required);
+  readonly deleteAll = DELETE_ALL;
+  targetProject = new FormControl<number | typeof DELETE_ALL | null>(null, Validators.required);
+
+  get result(): ProjectDeleteDialogResult {
+    const value = this.targetProject.value;
+    return {targetProjectId: value === DELETE_ALL ? null : value};
+  }
 }

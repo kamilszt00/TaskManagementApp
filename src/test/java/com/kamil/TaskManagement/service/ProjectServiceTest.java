@@ -66,10 +66,11 @@ class ProjectServiceTest {
             Mockito.when(projectRepository.findById(projectToReassignId)).thenReturn(Optional.of(projectToReassign));
             Mockito.when(taskRepository.findIncompletedTasks(projectToDeleteId))
                     .thenReturn(incompletedTasks);
-            Mockito.when(taskRepository.findAllByProject(projectToDelete))
+            Mockito.when(taskRepository.findAllByProjectAndStatus(projectToDelete, TaskStatus.COMPLETED))
                     .thenReturn(completedTasks);
-            ResponseEntity<ProjectResponse> projectResponse = projectService.deleteProject(projectToDeleteId,projectToReassignId);
-            Mockito.verify(taskRepository,Mockito.times(1)).deleteAll(Mockito.anyList());
+            ResponseEntity<Void> projectResponse = projectService.deleteProject(projectToDeleteId,projectToReassignId);
+            // Only the completed tasks are deleted, the moved ones are not
+            Mockito.verify(taskRepository,Mockito.times(1)).deleteAll(completedTasks);
             Mockito.verify(projectRepository,Mockito.times(1)).delete(Mockito.any(Project.class));
             Mockito.verify(projectRepository).findById(projectToDeleteId);
             Mockito.verify(projectRepository).findById(projectToReassignId);
@@ -83,6 +84,24 @@ class ProjectServiceTest {
             Mockito.verifyNoInteractions(taskRepository,projectRepository);
             assertThatThrownBy(() -> projectService.deleteProject(1,1))
                     .isInstanceOf(ArgumentsEqualException.class);
+        }
+
+        @Test
+        @DisplayName("Should delete project with all its tasks when no project to reassign is supplied")
+        public void shouldDeleteProjectWithAllTasksWhenNoTargetSupplied() {
+            Project projectToDelete = createMockProject(1);
+            List<Task> allTasks = mockTasksWithStatus(TaskStatus.IN_PROGRESS, projectToDelete.getId());
+
+            Mockito.when(projectRepository.findById(projectToDelete.getId())).thenReturn(Optional.of(projectToDelete));
+            Mockito.when(taskRepository.findAllByProject(projectToDelete)).thenReturn(allTasks);
+
+            ResponseEntity<Void> response = projectService.deleteProject(projectToDelete.getId(), null);
+
+            Mockito.verify(taskRepository).deleteAll(allTasks);
+            Mockito.verify(taskRepository, Mockito.never()).findIncompletedTasks(Mockito.anyInt());
+            Mockito.verify(projectRepository).delete(projectToDelete);
+            Mockito.verify(projectRepository, Mockito.times(1)).findById(Mockito.anyInt());
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         }
 
     }

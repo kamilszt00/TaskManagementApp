@@ -30,9 +30,9 @@ Part 1 is what the frontend needs to work for all three roles. Part 2 is everyth
 
 ### Backend
 - [x] `createProject`: set `createdAt` on the server (column is `nullable = false`, nothing sets it, so creation fails with 400 unless the client sends it)
-- [ ] `deleteProject`: decide delete vs. merge (currently `projectId` to reassign is required, so there is no plain delete; make it optional or add a separate merge endpoint)
-- [ ] `deleteProject`: check that moved incomplete tasks are not deleted along with the rest (`findAllByProject` runs after the reassignment)
-- [ ] `deleteProject`: return type is `ResponseEntity<ProjectResponse>` but it returns 204 with no body
+- [x] `deleteProject`: decide delete vs. merge (currently `projectId` to reassign is required, so there is no plain delete; make it optional or add a separate merge endpoint)
+- [x] `deleteProject`: check that moved incomplete tasks are not deleted along with the rest (`findAllByProject` runs after the reassignment)
+- [x] `deleteProject`: return type is `ResponseEntity<ProjectResponse>` but it returns 204 with no body
 - [ ] Fix `updateUser`: modify the existing entity instead of creating a new one (currently saves the password unencoded and drops task/comment relations)
 - [ ] `deleteUser`: handle users who manage projects, are project members, or have tasks (currently fails with a generic 400)
 - [ ] `createUser`: return a clear error for a duplicate email instead of the generic 400

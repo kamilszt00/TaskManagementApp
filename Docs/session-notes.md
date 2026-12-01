@@ -43,7 +43,7 @@ Suggested order: the "Must have" backend fixes (start with `createProject` setti
 - Edit project: a multi-line description is rejected, so use a single-line input
 - Users list: one request per role, returns only id and username
 - Create user with a duplicate email, or delete a user who is still in use: generic 400, so show our own message
-- Delete project: `projectId` is required, so it is really a merge; unfinished tasks move, completed ones are deleted
+- Delete project: `projectId` is optional. Without it every task of the project is deleted; with it unfinished tasks move there and completed ones are deleted
 - Assigning a non-manager to a project returns 500 (`InvalidUserRoleException` has no handler)
 
 ## Known test failures (old, not caused by this work)

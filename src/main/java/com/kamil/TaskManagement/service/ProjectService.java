@@ -63,18 +63,23 @@ public class ProjectService {
         return ResponseEntity.ok(projectMapper.toResponse(projectToUpdate));
     }
     @Transactional
-    public ResponseEntity<ProjectResponse> deleteProject(Integer projectToDeleteId, Integer projectToReassignId) {
+    // projectToReassignId == null: plain delete, every task of the project is deleted.
+    // Otherwise a merge: unfinished tasks move to that project, completed ones are deleted.
+    public ResponseEntity<Void> deleteProject(Integer projectToDeleteId, Integer projectToReassignId) {
         if (projectToDeleteId.equals(projectToReassignId)) {throw new ArgumentsEqualException("You cannot reassign to the same project");}
         Project projectToDelete = projectRepository.findById(projectToDeleteId)
                 .orElseThrow(() -> new EntityNotFoundException("Project to delete not found"));
-        Project projectToReassign = projectRepository.findById(projectToReassignId)
-                        .orElseThrow(() -> new EntityNotFoundException("Project to reassign not found"));
-        List<Task> incompletedTasks = taskRepository.findIncompletedTasks(projectToDeleteId);
-        incompletedTasks.forEach(task -> {
-            task.setProject(projectToReassign);
-        });
-        List<Task> completedTasks = taskRepository.findAllByProject(projectToDelete);
-        taskRepository.deleteAll(completedTasks);
+        if (projectToReassignId == null) {
+            taskRepository.deleteAll(taskRepository.findAllByProject(projectToDelete));
+        } else {
+            Project projectToReassign = projectRepository.findById(projectToReassignId)
+                    .orElseThrow(() -> new EntityNotFoundException("Project to reassign not found"));
+            List<Task> incompletedTasks = taskRepository.findIncompletedTasks(projectToDeleteId);
+            incompletedTasks.forEach(task -> task.setProject(projectToReassign));
+            // Ask for COMPLETED tasks explicitly instead of "all tasks of the project":
+            // the moved tasks are only changed in memory so far, so the result must not depend on when Hibernate flushes them
+            taskRepository.deleteAll(taskRepository.findAllByProjectAndStatus(projectToDelete, TaskStatus.COMPLETED));
+        }
         projectRepository.delete(projectToDelete);
         return ResponseEntity.noContent().build();
     }

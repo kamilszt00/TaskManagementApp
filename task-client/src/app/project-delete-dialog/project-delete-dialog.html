@@ -2,27 +2,23 @@
 <mat-dialog-content>
   <p>
     Do you want to delete the project "{{ data.projectName }}"?
-    Unfinished tasks move to the project you choose. Completed tasks are deleted.
+    Move the unfinished tasks to another project, or delete them with it. Completed tasks are always deleted.
   </p>
 
-  @if (data.projects().length === 0) {
-    <!-- The backend needs a project to move the tasks to, so deleting the only project is not possible -->
-    <p class="dialog-warning">There is no other project to move the tasks to. Create another project first.</p>
-  } @else {
-    <mat-form-field class="dialog-field" subscriptSizing="dynamic">
-      <mat-label>Move unfinished tasks to</mat-label>
-      <mat-select [formControl]="targetProject">
-        @for (project of data.projects(); track project.id) {
-          <mat-option [value]="project.id">{{ project.name }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-  }
+  <mat-form-field class="dialog-field" subscriptSizing="dynamic">
+    <mat-label>Unfinished tasks</mat-label>
+    <mat-select [formControl]="targetProject">
+      <mat-option [value]="deleteAll">Delete them too</mat-option>
+      @for (project of data.projects(); track project.id) {
+        <mat-option [value]="project.id">Move to {{ project.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <button type="button" mat-stroked-button class="dialog-button" [mat-dialog-close]="null">Cancel</button>
   <button type="button" mat-flat-button class="dialog-button"
-          [mat-dialog-close]="targetProject.value" [disabled]="targetProject.invalid">
+          [mat-dialog-close]="result" [disabled]="targetProject.invalid">
     Delete
   </button>
 </mat-dialog-actions>

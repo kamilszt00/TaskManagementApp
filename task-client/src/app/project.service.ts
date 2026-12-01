@@ -57,8 +57,10 @@ export class ProjectService {
   }
 
   // The backend has no plain delete: unfinished tasks move to targetProjectId, completed ones are deleted
-  deleteProject(id: number, targetProjectId: number) {
-    this.httpClient.delete(`${environment.apiUrl}/project/${id}`, {params: {projectId: targetProjectId}}).subscribe({
+  // targetProjectId null: delete the project with all its tasks; otherwise move the unfinished tasks there
+  deleteProject(id: number, targetProjectId: number | null) {
+    const params: Record<string, number> = targetProjectId === null ? {} : {projectId: targetProjectId};
+    this.httpClient.delete(`${environment.apiUrl}/project/${id}`, {params}).subscribe({
       next: () => {
         this.errorMessage.set(null);
         this.selectedProject.set(null);
