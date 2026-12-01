@@ -7,7 +7,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
 import java.util.Set;
 
 @Data
@@ -19,8 +18,6 @@ public class CreateProjectRequest {
     private String name;
     @NotBlank
     private String description;
-    @PastOrPresent
-    private LocalDateTime createdAt;
     @NotNull
     @Positive
     private Integer managerID;

@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 
@@ -35,6 +36,7 @@ public class ProjectService {
 
     public ResponseEntity<ProjectResponse> createProject(CreateProjectRequest request) {
         Project project = projectMapper.toRequest(request);
+        project.setCreatedAt(LocalDateTime.now());
         project.setManager(userRepository.getReferenceById(request.getManagerID()));
         User userManager = userRepository.findById(request.getManagerID()).orElseThrow(() -> new EntityNotFoundException("Manager not found"));
         if (userManager.getRole().equals(UserRole.MANAGER)) {

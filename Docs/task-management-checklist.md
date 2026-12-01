@@ -29,7 +29,7 @@ Part 1 is what the frontend needs to work for all three roles. Part 2 is everyth
 ## A. Must have for the deadline
 
 ### Backend
-- [ ] `createProject`: set `createdAt` on the server (column is `nullable = false`, nothing sets it, so creation fails with 400 unless the client sends it)
+- [x] `createProject`: set `createdAt` on the server (column is `nullable = false`, nothing sets it, so creation fails with 400 unless the client sends it)
 - [ ] `deleteProject`: decide delete vs. merge (currently `projectId` to reassign is required, so there is no plain delete; make it optional or add a separate merge endpoint)
 - [ ] `deleteProject`: check that moved incomplete tasks are not deleted along with the rest (`findAllByProject` runs after the reassignment)
 - [ ] `deleteProject`: return type is `ResponseEntity<ProjectResponse>` but it returns 204 with no body

@@ -43,7 +43,6 @@ Suggested order: the "Must have" backend fixes (start with `createProject` setti
 - Edit project: a multi-line description is rejected, so use a single-line input
 - Users list: one request per role, returns only id and username
 - Create user with a duplicate email, or delete a user who is still in use: generic 400, so show our own message
-- Create project: the client sends `createdAt` in UTC (until fixed on the server); a client clock ahead of the server could fail `@PastOrPresent`
 - Delete project: `projectId` is required, so it is really a merge; unfinished tasks move, completed ones are deleted
 - Assigning a non-manager to a project returns 500 (`InvalidUserRoleException` has no handler)
 

@@ -18,8 +18,6 @@ export interface Project {
 export interface CreateProjectRequest {
   name:string,
   description:string,
-  // Sent by the client until the backend sets it itself (see checklist Part 2)
-  createdAt:string,
   // Same spelling as managerID in the backend's CreateProjectRequest
   managerID:number
 }

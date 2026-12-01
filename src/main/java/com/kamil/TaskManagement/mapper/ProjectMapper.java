@@ -20,6 +20,7 @@ public interface ProjectMapper {
     @Mapping(target = "managerID", source = "manager.id")
     ProjectSummary toResponseSummary(Project project);
 
+    @Mapping(target = "createdAt", ignore = true)
     Project toRequest(CreateProjectRequest request);
 
     default String taskToName(Task task) {

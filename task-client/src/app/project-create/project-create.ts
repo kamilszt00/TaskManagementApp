@@ -44,8 +44,6 @@ export class ProjectCreate {
       name,
       description,
       managerID,
-      // The backend requires createdAt but does not fill it in yet, so we send "now"
-      createdAt: new Date().toISOString(),
     });
   }
 
