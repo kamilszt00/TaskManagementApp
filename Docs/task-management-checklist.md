@@ -33,7 +33,7 @@ Part 1 is what the frontend needs to work for all three roles. Part 2 is everyth
 - [x] `deleteProject`: decide delete vs. merge (currently `projectId` to reassign is required, so there is no plain delete; make it optional or add a separate merge endpoint)
 - [x] `deleteProject`: check that moved incomplete tasks are not deleted along with the rest (`findAllByProject` runs after the reassignment)
 - [x] `deleteProject`: return type is `ResponseEntity<ProjectResponse>` but it returns 204 with no body
-- [ ] Fix `updateUser`: modify the existing entity instead of creating a new one (currently saves the password unencoded and drops task/comment relations)
+- [x] Fix `updateUser`: modify the existing entity instead of creating a new one (currently saves the password unencoded and drops task/comment relations)
 - [ ] `deleteUser`: handle users who manage projects, are project members, or have tasks (currently fails with a generic 400)
 - [ ] `createUser`: return a clear error for a duplicate email instead of the generic 400
 - [ ] `GET /user/{id}`: restrict access (any logged-in user can read any user's email and task titles)
@@ -57,7 +57,7 @@ Already covered: language (Java 21, TypeScript), environment (IntelliJ, Angular 
   - [ ] Login form is invalid when empty
   - [ ] `roleGuard` sends an EMPLOYEE away from `/users`
   - [ ] Reassign button is hidden for a completed task
-- [ ] Backend unit tests for `UserService` and `AuthService` (now only `TaskService` and `ProjectService`)
+- [ ] Backend unit tests for `UserService` and `AuthService` (`UserServiceTest` started: `updateUser` only)
 
 ### Settings storage
 - [ ] One user setting kept in `localStorage`, e.g. a dark/light theme switch in the toolbar (now only the JWT is stored, which is a weak fit for this row)

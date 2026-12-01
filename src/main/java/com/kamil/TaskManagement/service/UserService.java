@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
@@ -41,12 +42,18 @@ public class UserService {
         return ResponseEntity.ok(userMapper.toResponse(user));
     }
 
+    // Change the loaded entity instead of saving a new one built from the request:
+    // a new object would have no tasks/comments and an unhashed password.
+    // Inside @Transactional the changes are saved at the end without calling save() (like updateProject)
+    @Transactional
     public ResponseEntity<UserResponse> updateUser(CreateUserRequest userRequest, Integer id) {
         User userToUpdate = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("User not found"));
-            User user = userMapper.toRequest(userRequest);
-            user.setId(userToUpdate.getId());
-            return  ResponseEntity.ok(userMapper.toResponse(userRepository.save(user)));
+        userToUpdate.setUsername(userRequest.getUsername());
+        userToUpdate.setEmail(userRequest.getEmail());
+        userToUpdate.setRole(UserRole.valueOf(userRequest.getRole()));
+        userToUpdate.setPassword(passwordEncoder.encode(userRequest.getPassword()));
+        return ResponseEntity.ok(userMapper.toResponse(userToUpdate));
     }
 
     public ResponseEntity<UserResponse> deleteUser(Integer id) {
@@ -56,7 +63,7 @@ public class UserService {
             return ResponseEntity.noContent().build();
     }
 
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    @Transactional(readOnly = true)
     public ResponseEntity<List<UsersSummary>> getUsersByRole(UserRole userRole) {
         List<User> allAssignees = userRepository.findByRoleOrderByUsernameAsc(userRole);
         List<UsersSummary> assignees = allAssignees.stream()

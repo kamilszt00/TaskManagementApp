@@ -37,7 +37,7 @@ Suggested order: the "Must have" backend fixes (start with `createProject` setti
 - An empty `mat-select` does not open, so use `<mat-option disabled>` inside `@empty`
 
 ## Backend limits to remember
-- `updateUser` (`PUT /user/{id}`) still saves the password unhashed and creates a new entity (Part 2 of the checklist). Create user is fixed (`5b3be26`). The frontend does not call `PUT /user`, so it does not block anything.
+- `updateUser` (`PUT /user/{id}`) is fixed, but it is a full replace: every field including the password is required. The frontend does not call it.
 - Create/edit task: at least one tag id is required and no endpoint lists tags; `dueDate` cannot be edited
 - Reassign: the backend refuses completed tasks and the same user, and does not check that the user is a project member
 - Edit project: a multi-line description is rejected, so use a single-line input
