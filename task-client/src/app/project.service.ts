@@ -21,7 +21,7 @@ export class ProjectService {
         this.projects.set(projects);
         this.errorMessage.set(null);
       },
-      error: err => this.errorMessage.set("Could not load the projects"),
+      error: err => this.errorMessage.set(err.error?.message ?? "Could not load the projects"),
     })
   }
 
@@ -31,7 +31,7 @@ export class ProjectService {
         this.selectedProject.set(project);
         this.errorMessage.set(null);
       },
-      error: err => this.errorMessage.set("Could not load the project")
+      error: err => this.errorMessage.set(err.error?.message ?? "Could not load the project")
     })
   }
 
@@ -42,7 +42,7 @@ export class ProjectService {
         // The backend returns the saved project, so we can open it by its new id
         this.router.navigate(['/projects', project.id]);
       },
-      error: () => this.errorMessage.set("Cannot create the project")
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot create the project")
     })
   }
 
@@ -52,7 +52,7 @@ export class ProjectService {
         this.router.navigate(['/projects', id]);
         this.errorMessage.set(null);
       },
-      error: () => this.errorMessage.set("Cannot update the project")
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot update the project")
     })
   }
 
@@ -68,7 +68,7 @@ export class ProjectService {
         // reuses the same ProjectDetails, its constructor does not run again and it would show stale data
         this.router.navigate(['/projects']);
       },
-      error: () => this.errorMessage.set("Cannot delete the project")
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot delete the project")
     })
   }
 
@@ -78,21 +78,21 @@ export class ProjectService {
           this.members.set(users);
           this.errorMessage.set(null);
         },
-      error: () => this.errorMessage.set("Members could not be loaded")
+      error: err => this.errorMessage.set(err.error?.message ?? "Members could not be loaded")
     })
     }
 
     addMembers(projectId:number,usersID: number[]) {
       this.httpClient.post(`${environment.apiUrl}/project/${projectId}/assignees`,{ usersID }).subscribe({
         next: () => this.loadMembers(projectId),
-        error: () => this.errorMessage.set("Could not add members")
+        error: err => this.errorMessage.set(err.error?.message ?? "Could not add members")
       })
     }
 
     removeMembers(projectId:number, userId:number) {
     this.httpClient.delete(`${environment.apiUrl}/project/${projectId}/assignees/${userId}`).subscribe({
       next: () => this.members.update(users => users.filter(user => user.id !== userId)),
-      error: () => this.errorMessage.set("Could not remove member"),
+      error: err => this.errorMessage.set(err.error?.message ?? "Could not remove member"),
     })
     }
 

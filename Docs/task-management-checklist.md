@@ -34,10 +34,10 @@ Part 1 is what the frontend needs to work for all three roles. Part 2 is everyth
 - [x] `deleteProject`: check that moved incomplete tasks are not deleted along with the rest (`findAllByProject` runs after the reassignment)
 - [x] `deleteProject`: return type is `ResponseEntity<ProjectResponse>` but it returns 204 with no body
 - [x] Fix `updateUser`: modify the existing entity instead of creating a new one (currently saves the password unencoded and drops task/comment relations)
-- [ ] `deleteUser`: handle users who manage projects, are project members, or have tasks (currently fails with a generic 400)
-- [ ] `createUser`: return a clear error for a duplicate email instead of the generic 400
-- [ ] `GET /user/{id}`: restrict access (any logged-in user can read any user's email and task titles)
-- [ ] `createProject`: remove the duplicate manager lookup (`getReferenceById` + `findById`)
+- [x] `deleteUser`: handle users who manage projects, are project members, or have tasks (currently fails with a generic 400)
+- [x] `createUser`: return a clear error for a duplicate email instead of the generic 400
+- [x] `GET /user/{id}`: restrict access (any logged-in user can read any user's email and task titles)
+- [x] `createProject`: remove the duplicate manager lookup (`getReferenceById` + `findById`)
 
 ### Running on the phone
 - [ ] Full test on the phone through `deploy.sh` and a tunnel, with all three roles
@@ -52,21 +52,21 @@ The course table is written for Kotlin/Android. The professor accepted a Java + 
 Already covered: language (Java 21, TypeScript), environment (IntelliJ, Angular CLI, PWA instead of Android), architecture (backend in layers controller → service → repository with DTOs and MapStruct; frontend components = View, services with signals = ViewModel), Material Design 3 (Angular Material M3 theme), database (MySQL), network (REST, `HttpClient` + `authInterceptor` instead of Retrofit), asynchronous code (RxJS `Observable` instead of Flow), state (signals in services), navigation (Angular Router with `authGuard`/`roleGuard`), Git (commit history, GitHub Actions CI).
 
 ### Testing (weakest row)
-- [ ] Fix the 2 failing specs: `task-card.spec.ts` and `project-details.spec.ts` need router and HTTP providers like `task-details.spec.ts`
+- [x] Fix the 2 failing specs: `task-card.spec.ts` and `project-details.spec.ts` need router and HTTP providers like `task-details.spec.ts`
 - [ ] UI tests that check behaviour, not only "should create":
   - [ ] Login form is invalid when empty
   - [ ] `roleGuard` sends an EMPLOYEE away from `/users`
   - [ ] Reassign button is hidden for a completed task
-- [ ] Backend unit tests for `UserService` and `AuthService` (`UserServiceTest` started: `updateUser` only)
+- [ ] Backend unit tests for `UserService` and `AuthService` (`UserServiceTest` started: `createUser`, `updateUser`, `deleteUser`)
 
 ### Settings storage
 - [ ] One user setting kept in `localStorage`, e.g. a dark/light theme switch in the toolbar (now only the JWT is stored, which is a weak fit for this row)
 
 ### Error handling and security
-- [ ] `GlobalExceptionHandler`: the catch-all `Exception` handler sends `ex.getMessage()` with a 500, which exposes internal details; return a general message instead
-- [ ] Handler for `InvalidUserRoleException` (assigning a non-manager to a project returns 500)
+- [x] `GlobalExceptionHandler`: the catch-all `Exception` handler sends `ex.getMessage()` with a 500, which exposes internal details; return a general message instead
+- [x] Handler for `InvalidUserRoleException` (assigning a non-manager to a project returns 500)
 - [ ] Network errors in the frontend: when the server can't be reached (`err.status === 0`), show "No connection to the server" instead of the fallback text
-- [ ] `TaskService.start()` only does `console.log` on error, so the user sees nothing; `complete()` reads `err.error.message` without `?.` (empty error box on a network error)
+- [x] `TaskService.start()` only does `console.log` on error, so the user sees nothing; `complete()` reads `err.error.message` without `?.` (empty error box on a network error)
 
 ### Documentation
 - [ ] Rewrite `README.md`: it describes only the old backend API, the endpoint table is incomplete, nothing about the frontend, and the code blocks are broken (`\`\`\``)

@@ -40,7 +40,10 @@ export class AuthService {
         this.errorMessage.set(null);
         this.router.navigate(['/projects'])
       },
-      error: err => this.errorMessage.set("Invalid username or password" + " | " + err.status),
+      // 401 = wrong username or password; anything else (0 = no connection, 5xx) is not the user's fault
+      error: err => this.errorMessage.set(err.status === 401
+        ? "Invalid username or password"
+        : "Could not log in. Check your connection and try again."),
     });
   }
   logout() {

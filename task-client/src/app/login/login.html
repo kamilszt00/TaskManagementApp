@@ -20,8 +20,8 @@
 
   <button type="submit" mat-flat-button [disabled]="!loginForm.valid">Submit</button>
 
-  @if (authService.errorMessage()) {
-    <p> Invalid username or password {{authService.errorMessage()}}</p>
+  @if (authService.errorMessage(); as error) {
+    <p class="login-error">{{ error }}</p>
   }
 
 

@@ -4,9 +4,12 @@ package com.kamil.TaskManagement.service;
 import com.kamil.TaskManagement.DTO.CreateUserRequest;
 import com.kamil.TaskManagement.DTO.UserResponse;
 import com.kamil.TaskManagement.DTO.UsersSummary;
+import com.kamil.TaskManagement.exception.AlreadyExistsException;
+import com.kamil.TaskManagement.exception.EntityInUseException;
 import com.kamil.TaskManagement.mapper.UserMapper;
 import com.kamil.TaskManagement.model.User;
 import com.kamil.TaskManagement.model.UserRole;
+import com.kamil.TaskManagement.repository.ProjectRepository;
 import com.kamil.TaskManagement.repository.TaskRepository;
 import com.kamil.TaskManagement.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -25,10 +28,19 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class UserService {
     private final UserRepository userRepository;
+    private final ProjectRepository projectRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
 
     public ResponseEntity<UserResponse> createUser(CreateUserRequest request) {
+        // Email has a unique constraint, but violating it only gives the generic 400.
+        // Username has none, and two users with the same name would break login (findByUsername expects one)
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new AlreadyExistsException("Username \"" + request.getUsername() + "\" is already taken");
+        }
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new AlreadyExistsException("Email \"" + request.getEmail() + "\" is already in use");
+        }
         User user = userMapper.toRequest(request);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         return ResponseEntity
@@ -56,11 +68,23 @@ public class UserService {
         return ResponseEntity.ok(userMapper.toResponse(userToUpdate));
     }
 
-    public ResponseEntity<UserResponse> deleteUser(Integer id) {
+    // Refuses (409) while the user manages a project or has tasks: those need a decision from the admin first.
+    // Project memberships are only links, so they are removed here. Comments are deleted by cascade on User.comments
+    @Transactional
+    public ResponseEntity<Void> deleteUser(Integer id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("User not found"));
-            userRepository.delete(user);
-            return ResponseEntity.noContent().build();
+        int managedProjects = projectRepository.findByManager_Id(id).size();
+        int tasks = user.getTasks().size();
+        if (managedProjects > 0 || tasks > 0) {
+            throw new EntityInUseException("Cannot delete this user: they manage " + managedProjects
+                    + " project(s) and have " + tasks + " task(s) assigned. Delete or reassign them first.");
+        }
+        // PROJECT_ASSIGNEE_LINK belongs to Project.assignees, so the user has to be removed from that side
+        projectRepository.findByAssignees_Id(id)
+                .forEach(project -> project.getAssignees().remove(user));
+        userRepository.delete(user);
+        return ResponseEntity.noContent().build();
     }
 
     @Transactional(readOnly = true)

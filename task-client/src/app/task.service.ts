@@ -14,16 +14,21 @@ export class TaskService {
 
   start(id : number) {
     this.httpClient.patch<Task>(`${environment.apiUrl}/task/${id}/start`,null).subscribe({
-      next: updatedTask => this.tasks.update(tasks => tasks.map(task => task.id === updatedTask.id ? updatedTask :task)),
-      error: err => console.log('Start failed', err.status),
+      next: updatedTask => {
+        this.tasks.update(tasks => tasks.map(task => task.id === updatedTask.id ? updatedTask :task));
+        this.errorMessage.set(null);
+      },
+      error: err => this.errorMessage.set(err.error?.message ?? "Could not start the task"),
     })
   }
 
   complete (id : number) {
     this.httpClient.patch<Task>(`${environment.apiUrl}/task/${id}/complete`,null).subscribe({
       next: updatedTask => {
-        this.tasks.update(tasks => tasks.map(task => task.id === updatedTask.id ? updatedTask :task));},
-      error: err => this.errorMessage.set(err.error.message),
+        this.tasks.update(tasks => tasks.map(task => task.id === updatedTask.id ? updatedTask :task));
+        this.errorMessage.set(null);
+      },
+      error: err => this.errorMessage.set(err.error?.message ?? "Could not complete the task"),
     })
   }
 
@@ -35,7 +40,7 @@ export class TaskService {
         this.tasks.set(tasks);
         this.errorMessage.set(null);
       },
-      error: () => this.errorMessage.set("Could not load Tasks"),    });
+      error: err => this.errorMessage.set(err.error?.message ?? "Could not load Tasks"),    });
   }
 
   loadTask(id : number) {
@@ -51,7 +56,7 @@ export class TaskService {
         this.router.navigate(['/projects', request.projectID]);
         this.errorMessage.set(null);
       },
-      error: () => this.errorMessage.set("Cannot create task")
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot create task")
 
     })
   }
@@ -61,7 +66,7 @@ export class TaskService {
         this.router.navigate(['/tasks', id]);
         this.errorMessage.set(null);
       },
-      error: () => this.errorMessage.set("Cannot update the task")
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot update the task")
     })
   }
   deleteTask(id:number) {
@@ -73,7 +78,7 @@ export class TaskService {
         this.errorMessage.set(null);
         this.selectedTask.set(null);
       },
-      error: () => this.errorMessage.set("Cannot delete the task")
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot delete the task")
     })
   }
   reassignTask(id:number, userId: number) {
@@ -82,7 +87,7 @@ export class TaskService {
         this.selectedTask.set(updatedTask);
         this.errorMessage.set(null);
       },
-      error: () => this.errorMessage.set("Cannot reassign task"),
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot reassign task"),
     })
   }
   loadProjectTasks(projectId : number) {
@@ -91,7 +96,7 @@ export class TaskService {
         this.tasks.set(tasks);
         this.errorMessage.set(null);
       },
-      error: () => this.errorMessage.set("Could not load the tasks")
+      error: err => this.errorMessage.set(err.error?.message ?? "Could not load the tasks")
     })
   }
 

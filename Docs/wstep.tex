@@ -1,0 +1,1055 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[polish]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{xltabular}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\captionsetup[sub]{justification=centering}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta,shapes.geometric,backgrounds,calc,shapes.multipart}
+\usepackage[hidelinks]{hyperref}
+
+% Table columns: \RR = left-aligned text in a fixed-width column, L = left-aligned column that takes the rest of the width
+\newcommand{\RR}{\raggedright\arraybackslash}
+\newcolumntype{L}{>{\RR}X}
+\setlist[itemize]{itemsep=2pt, topsep=4pt}
+
+% Tabela bazy danych (węzeł o stylu db): #1 = nazwa, #2 = wiersze (klucz & kolumna & typ \\)
+\newcommand{\dbtable}[2]{%
+  \textbf{\texttt{#1}}%
+  \nodepart{two}%
+  \begin{tabular}{@{}l@{\hspace{4pt}}l@{\hspace{7pt}}l@{}}#2\end{tabular}}
+% Phone screenshot from Docs/pics, same height everywhere, with a thin frame (the white status bar would blend into the page)
+\newcommand{\shot}[1]{{\setlength{\fboxsep}{0pt}\fbox{\includegraphics[height=8.6cm]{pics/#1}}}}
+\newcommand{\PK}{\textbf{PK}}
+\newcommand{\FK}{\textbf{FK}}
+\newcommand{\UQ}{\textbf{UQ}}
+\renewcommand{\arraystretch}{1.15}
+% Thin grey line between table rows
+\newcommand{\rowsep}{\arrayrulecolor{black!25}\midrule[0.4pt]\arrayrulecolor{black}}
+
+\begin{document}
+
+\begin{center}{\LARGE\bfseries Wstęp}
+
+\medskip
+Repozytorium: \url{https://github.com/kamilszt00/TaskManagementApp}
+\end{center}
+
+\section{Cel i zakres aplikacji}
+
+\subsection{Cel aplikacji}
+
+Celem projektu jest stworzenie aplikacji do zarządzania zadaniami i projektami w niewielkim zespole. Aplikacja pozwala podzielić pracę na projekty, w ramach projektów tworzyć zadania, przydzielać je konkretnym osobom i śledzić, na jakim etapie jest każde z nich.
+
+Inspiracją były popularne narzędzia tego typu, takie jak Jira czy Asana. Są one jednak bardzo rozbudowane, co utrudnia szybkie korzystanie z nich na telefonie. Ta aplikacja jest ich uproszczoną wersją: zawiera tylko podstawowe funkcje potrzebne do codziennej pracy z zadaniami i od początku jest projektowana z myślą o urządzeniach mobilnych.
+
+Aplikacja ma postać \textbf{PWA} (Progressive Web App). Działa w przeglądarce, a jednocześnie można ją zainstalować na telefonie i uruchamiać z ekranu głównego jak zwykłą aplikację, bez publikowania jej w sklepie z aplikacjami. Interfejs jest responsywny, więc z tej samej aplikacji można korzystać również na komputerze.
+
+\subsection{Użytkownicy i role}
+
+Aplikacja rozróżnia trzy role. Od roli zależy, co użytkownik widzi i co może zrobić. Uprawnienia są sprawdzane zarówno w interfejsie (ukryte przyciski i niedostępne ekrany), jak i na serwerze, przy każdym zapytaniu do API.
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{>{\RR}p{2.6cm} >{\RR}p{3.2cm} L}
+\toprule
+\textbf{Rola} & \textbf{Kto to jest} & \textbf{Co może robić} \\
+\midrule
+\endhead
+\textbf{Pracownik} (EMPLOYEE) & Osoba wykonująca zadania & Przegląda projekty, do których należy, i zadania w nich. Zmienia status swoich zadań (rozpoczęcie, zakończenie) i dodaje do nich komentarze. \\
+\rowsep
+\textbf{Kierownik} (MANAGER) & Osoba prowadząca projekt & Wszystko to, co pracownik, a dodatkowo w projektach, którymi kieruje: tworzy, edytuje i usuwa zadania, przydziela je innym osobom, edytuje dane projektu oraz dodaje i usuwa członków zespołu. \\
+\rowsep
+\textbf{Administrator} (ADMIN) & Osoba zarządzająca całym systemem & Ma dostęp do wszystkich projektów i zadań. Tworzy i usuwa projekty oraz wyznacza ich kierowników. Zarządza kontami użytkowników (tworzenie i usuwanie). \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+Konta zakłada wyłącznie administrator -- w aplikacji nie ma samodzielnej rejestracji. Jest to celowe: aplikacja jest przeznaczona dla zamkniętego zespołu lub firmy, a nie dla dowolnych osób z internetu. Pierwsze konto administratora serwer tworzy sam przy starcie, o ile w bazie nie ma jeszcze żadnego administratora, a w zmiennych środowiskowych podano jego hasło.
+
+\subsection{Zakres funkcjonalny}
+
+\medskip\noindent\textbf{Logowanie i bezpieczeństwo}
+\begin{itemize}
+  \item logowanie nazwą użytkownika i hasłem, po którym serwer wydaje token JWT,
+  \item token jest dołączany do każdego zapytania, a po wylogowaniu usuwany z urządzenia,
+  \item dostęp do ekranów i danych ograniczony rolą użytkownika oraz jego przynależnością do projektu.
+\end{itemize}
+
+\medskip\noindent\textbf{Projekty}
+\begin{itemize}
+  \item lista projektów, do których użytkownik należy albo którymi kieruje (administrator widzi wszystkie),
+  \item szczegóły projektu: nazwa, opis, kierownik i lista zadań, a dla kierownika i administratora także członkowie zespołu,
+  \item tworzenie projektu i wybór kierownika (administrator),
+  \item edycja nazwy i opisu projektu (kierownik projektu, administrator),
+  \item dodawanie i usuwanie członków zespołu (kierownik projektu, administrator),
+  \item usuwanie projektu, z możliwością przeniesienia niezakończonych zadań do innego projektu (administrator).
+\end{itemize}
+
+\medskip\noindent\textbf{Zadania}
+\begin{itemize}
+  \item zadanie ma tytuł, termin wykonania, tagi, przypisaną osobę i status: \emph{Do zrobienia} (TODO), \emph{W trakcie} (IN\_PROGRESS) albo \emph{Zakończone} (COMPLETED),
+  \item tworzenie, edycja i usuwanie zadań w projekcie (kierownik, administrator),
+  \item przydzielanie zadania innej osobie (kierownik, administrator),
+  \item rozpoczynanie i kończenie zadania przez osobę, do której jest przypisane,
+  \item komentarze do zadań, które pozwalają omówić zadanie bez korzystania z innych narzędzi,
+  \item licznik zadań pozostałych do wykonania oraz lista wszystkich zadań w systemie dla administratora.
+\end{itemize}
+
+\medskip\noindent\textbf{Użytkownicy}
+\begin{itemize}
+  \item lista użytkowników podzielona według ról (administrator),
+  \item tworzenie kont z wybraną rolą (administrator),
+  \item usuwanie kont (administrator). Serwer nie pozwala usunąć osoby, która kieruje projektem albo ma przypisane zadania, żeby w systemie nie zostały projekty bez kierownika ani zadania bez wykonawcy.
+\end{itemize}
+
+\medskip\noindent\textbf{Obsługa błędów}
+\begin{itemize}
+  \item formularze sprawdzają poprawność danych przed wysłaniem,
+  \item błędy zwracane przez serwer (np. zajęta nazwa użytkownika, brak uprawnień) są pokazywane użytkownikowi w formie zrozumiałego komunikatu.
+\end{itemize}
+
+\subsection{Poza zakresem}
+\label{sec:poza-zakresem}
+
+Aplikacja nie ma zastępować pełnych narzędzi w rodzaju Jiry. Świadomie pominięto m.in.:
+\begin{itemize}
+  \item tablice Kanban, sprinty, wykresy i raporty postępu,
+  \item powiadomienia (e-mail, push),
+  \item rejestrację użytkowników i odzyskiwanie hasła,
+  \item załączniki do zadań i rejestrowanie czasu pracy,
+  \item edycję danych w trybie offline (PWA przechowuje pliki aplikacji, ale dane są pobierane z serwera na bieżąco).
+\end{itemize}
+
+\section{Wykorzystane technologie i biblioteki}
+
+\subsection{Ogólna budowa aplikacji}
+
+Aplikacja składa się z dwóch części:
+\begin{itemize}
+  \item \textbf{serwer (backend)}: REST API napisane w Javie z użyciem Spring Boot i połączone z bazą danych MySQL. Odpowiada za logikę biznesową, zapis danych i sprawdzanie uprawnień,
+  \item \textbf{klient (frontend)}: aplikacja w Angularze, którą użytkownik otwiera w przeglądarce albo instaluje na telefonie jako PWA.
+\end{itemize}
+
+Klient komunikuje się z serwerem wyłącznie przez REST API, wymieniając dane w formacie JSON. Przy wdrożeniu frontend jest kompilowany do plików statycznych i kopiowany do katalogu \texttt{static} serwera (skrypt \texttt{deploy.sh}), więc całość działa jako jedna aplikacja Spring Boot pod jednym adresem.
+
+Backend ma budowę warstwową:
+\begin{itemize}
+  \item \textbf{kontrolery} (\texttt{controller}) przyjmują zapytania HTTP i sprawdzają uprawnienia,
+  \item \textbf{serwisy} (\texttt{service}) zawierają logikę biznesową,
+  \item \textbf{repozytoria} (\texttt{repository}) odpowiadają za dostęp do bazy danych,
+  \item \textbf{encje} (\texttt{model}) odwzorowują tabele bazy, a \textbf{obiekty DTO} (\texttt{DTO}) określają, jakie dane wchodzą do API i z niego wychodzą. Encje nigdy nie są zwracane bezpośrednio.
+\end{itemize}
+
+Frontend jest podzielony na \textbf{komponenty} (ekrany i ich elementy, np. lista projektów, szczegóły zadania) oraz \textbf{serwisy}, które pobierają dane z API i przechowują stan aplikacji w sygnałach. Komponenty jedynie wyświetlają stan z serwisów i przekazują do nich akcje użytkownika.
+
+\subsection{Backend}
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{>{\RR}p{3.4cm} >{\RR}p{2.3cm} L}
+\toprule
+\textbf{Technologia / biblioteka} & \textbf{Wersja} & \textbf{Zastosowanie w projekcie} \\
+\midrule
+\endhead
+\textbf{Java} & 21 & Język, w którym napisano serwer. \\
+\rowsep
+\textbf{Spring Boot} & 4.1 & Szkielet aplikacji serwerowej: konfiguracja, wstrzykiwanie zależności, wbudowany serwer HTTP. \\
+\rowsep
+\textbf{Spring Web} & (z Spring Boot) & Kontrolery REST, mapowanie adresów i metod HTTP na metody w Javie. \\
+\rowsep
+\textbf{Spring Data JPA} (Hibernate) & (z Spring Boot) & Zapis i odczyt encji z bazy danych. Repozytoria są interfejsami, a zapytania powstają z nazw metod. Schemat tabel jest tworzony i aktualizowany automatycznie. \\
+\rowsep
+\textbf{Spring Security} & (z Spring Boot) & Uwierzytelnianie i autoryzacja. Uprawnienia są opisane adnotacjami \texttt{@PreAuthorize} przy każdym endpoincie, a własne klasy \texttt{ProjectSecurity} i \texttt{TaskSecurity} sprawdzają, czy użytkownik jest kierownikiem projektu albo osobą przypisaną do zadania. Hasła są zapisywane jako skrót (hash) obliczony algorytmem BCrypt. \\
+\rowsep
+\textbf{Spring Validation} (Bean Validation) & (z Spring Boot) & Sprawdzanie danych przychodzących do API (np. wymagane pola, poprawny e-mail) adnotacjami na obiektach DTO. \\
+\rowsep
+\textbf{JJWT} & 0.13 & Tworzenie i weryfikacja tokenów JWT. Własny filtr \texttt{JwtAuthFilter} odczytuje token z nagłówka każdego zapytania. \\
+\rowsep
+\textbf{MySQL} + MySQL Connector/J & — & Relacyjna baza danych przechowująca użytkowników, projekty, zadania, tagi i komentarze. \\
+\rowsep
+\textbf{MapStruct} & 1.7 (beta) & Automatyczne generowanie kodu, który zamienia encje na obiekty DTO i odwrotnie. \\
+\rowsep
+\textbf{Lombok} & (z Spring Boot) & Generowanie powtarzalnego kodu (gettery, settery, konstruktory, wzorzec Builder) przez adnotacje. \\
+\rowsep
+\textbf{Maven} (Maven Wrapper) & — & Budowanie projektu i zarządzanie zależnościami. \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+Błędy są obsługiwane centralnie w klasie \texttt{GlobalExceptionHandler}. Zamienia ona wyjątki (np. brak obiektu, zajęta nazwa użytkownika, niedozwolona zmiana statusu zadania) na odpowiedzi z właściwym kodem HTTP i czytelnym komunikatem, który frontend pokazuje użytkownikowi.
+
+\subsection{Frontend}
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{>{\RR}p{3.4cm} >{\RR}p{2.3cm} L}
+\toprule
+\textbf{Technologia / biblioteka} & \textbf{Wersja} & \textbf{Zastosowanie w projekcie} \\
+\midrule
+\endhead
+\textbf{Angular} & 22 & Szkielet aplikacji klienckiej. Użyto samodzielnych komponentów (standalone), nowej składni szablonów (\texttt{@if}, \texttt{@for}) i sygnałów do przechowywania stanu. \\
+\rowsep
+\textbf{TypeScript} & 6.0 & Język frontendu. Typy (np. \texttt{Task}, \texttt{Project}, \texttt{User}) odpowiadają obiektom DTO z backendu. \\
+\rowsep
+\textbf{Angular Router} & (z Angular) & Nawigacja między ekranami. Strażnicy \texttt{authGuard} i \texttt{roleGuard} nie wpuszczają na ekrany niezalogowanych użytkowników ani osób bez odpowiedniej roli. \\
+\rowsep
+\textbf{Angular HttpClient} & (z Angular) & Zapytania do REST API. Interceptor \texttt{authInterceptor} dołącza token JWT do każdego zapytania. \\
+\rowsep
+\textbf{Angular Forms} (Reactive Forms) & (z Angular) & Formularze (logowanie, tworzenie i edycja zadań, projektów i użytkowników) z walidacją po stronie klienta. \\
+\rowsep
+\textbf{Angular Material} + CDK & 22 & Gotowe komponenty interfejsu w stylu Material Design 3: przyciski, pola formularzy, listy rozwijane, okna dialogowe, ikony. Zapewniają spójny wygląd i responsywność na telefonie i komputerze. \\
+\rowsep
+\textbf{Angular Service Worker} & 22 & Zamienia aplikację w PWA: zapisuje pliki aplikacji w pamięci urządzenia i razem z plikiem \texttt{manifest.webmanifest} pozwala zainstalować ją na ekranie głównym telefonu. \\
+\rowsep
+\textbf{RxJS} & 7.8 & Obsługa odpowiedzi z serwera, które przychodzą asynchronicznie (strumienie \texttt{Observable} zwracane przez \texttt{HttpClient}). \\
+\rowsep
+\textbf{Angular CLI} & 22 & Tworzenie, uruchamianie (\texttt{ng serve}) i budowanie (\texttt{ng build}) aplikacji. \\
+\rowsep
+\textbf{Prettier} & 3 & Automatyczne formatowanie kodu. \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+\subsection{Testy}
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{>{\RR}p{3.4cm} L}
+\toprule
+\textbf{Narzędzie} & \textbf{Zastosowanie} \\
+\midrule
+\endhead
+\textbf{JUnit} (Jupiter 6) & Testy jednostkowe serwisów backendu. \\
+\rowsep
+\textbf{Mockito} & Zastępowanie repozytoriów atrapami (mockami), dzięki czemu serwisy są testowane bez prawdziwej bazy danych. \\
+\rowsep
+\textbf{AssertJ} & Czytelne asercje w testach backendu. \\
+\rowsep
+\textbf{JavaFaker} & Generowanie losowych danych testowych (nazwy, opisy). \\
+\rowsep
+\textbf{Vitest} + \textbf{jsdom} & Uruchamianie testów frontendu (komponentów, strażników, interceptora) bez otwierania przeglądarki. \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+\subsection{Narzędzia i infrastruktura}
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{>{\RR}p{3.4cm} L}
+\toprule
+\textbf{Narzędzie} & \textbf{Zastosowanie} \\
+\midrule
+\endhead
+\textbf{Git} + \textbf{GitHub} & Kontrola wersji, historia zmian projektu. \\
+\rowsep
+\textbf{GitHub Actions} & Ciągła integracja (CI): przy każdym wypchnięciu zmian i pull requeście do gałęzi \texttt{main} backend jest budowany, uruchamiane są jego testy jednostkowe i budowany jest obraz Dockera. Frontend jest budowany i testowany lokalnie (\texttt{ng build}, \texttt{ng test}), a gotowe pliki skrypt \texttt{deploy.sh} kopiuje do katalogu \texttt{static} serwera, skąd trafiają do obrazu razem z backendem. \\
+\rowsep
+\textbf{Docker} & Dwuetapowy \texttt{Dockerfile}: pierwszy etap buduje aplikację, a drugi zawiera tylko środowisko uruchomieniowe Javy (JRE) i uruchamia aplikację jako zwykły użytkownik, a nie root. \\
+\rowsep
+\textbf{Zmienne środowiskowe} / plik \texttt{.env} & Dane dostępowe do bazy, klucz do podpisywania tokenów JWT i hasło pierwszego administratora nie są zapisane w kodzie, tylko podawane przy uruchomieniu. \\
+\rowsep
+\textbf{IntelliJ IDEA}, \textbf{Visual Studio Code} & Środowiska programistyczne. \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+\section{Wymagania funkcjonalne i niefunkcjonalne}
+
+W tym rozdziale każde wymaganie stawiane aplikacji zestawiono ze sposobem, w jaki zostało zrealizowane w projekcie.
+
+\subsection{Wymagania funkcjonalne}
+
+\subsubsection{Zarządzanie danymi (CRUD)}
+
+Aplikacja pozwala dodawać, odczytywać, edytować i usuwać główne obiekty systemu. Każda operacja ma swój endpoint w REST API, a jej dostępność zależy od roli użytkownika.
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{>{\RR}p{2.3cm} >{\RR}p{2.9cm} L L L}
+\toprule
+\textbf{Obiekt} & \textbf{Dodawanie} & \textbf{Odczyt} & \textbf{Edycja} & \textbf{Usuwanie} \\
+\midrule
+\endhead
+\textbf{Projekt} & \texttt{POST /\allowbreak{}project} & \texttt{GET /\allowbreak{}project/\allowbreak{}mine}, \texttt{GET /\allowbreak{}project/\allowbreak{}\{id\}} & \texttt{PATCH /\allowbreak{}project/\allowbreak{}\{id\}} (nazwa, opis) & \texttt{DELETE /\allowbreak{}project/\allowbreak{}\{id\}}, z opcjonalnym przeniesieniem niezakończonych zadań do innego projektu \\
+\rowsep
+\textbf{Zadanie} & \texttt{POST /\allowbreak{}task} & \texttt{GET /\allowbreak{}task/\allowbreak{}\{id\}}, \texttt{GET /\allowbreak{}project/\allowbreak{}\{id\}/\allowbreak{}tasks}, \texttt{GET /\allowbreak{}task/\allowbreak{}all} & \texttt{PUT /\allowbreak{}task/\allowbreak{}\{id\}}, zmiana statusu (\texttt{/\allowbreak{}start}, \texttt{/\allowbreak{}complete}), przydzielenie innej osobie (\texttt{/\allowbreak{}reassign}) & \texttt{DELETE /\allowbreak{}task/\allowbreak{}\{id\}} \\
+\rowsep
+\textbf{Użytkownik} & \texttt{POST /\allowbreak{}user} & \texttt{GET /\allowbreak{}user?role=…}, \texttt{GET /\allowbreak{}user/\allowbreak{}\{id\}} & \texttt{PUT /\allowbreak{}user/\allowbreak{}\{id\}} & \texttt{DELETE /\allowbreak{}user/\allowbreak{}\{id\}} \\
+\rowsep
+\textbf{Członkowie projektu} & \texttt{POST /\allowbreak{}project/\allowbreak{}\{id\}/\allowbreak{}assignees} & \texttt{GET /\allowbreak{}project/\allowbreak{}\{id\}/\allowbreak{}assignees} & — & \texttt{DELETE /\allowbreak{}project/\allowbreak{}\{id\}/\allowbreak{}assignees/\allowbreak{}\{userId\}} \\
+\rowsep
+\textbf{Komentarz} & \texttt{POST /\allowbreak{}task/\allowbreak{}\{id\}/\allowbreak{}comments} & \texttt{GET /\allowbreak{}task/\allowbreak{}\{id\}/\allowbreak{}comments} & — & — \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+Wszystkie te operacje, poza edycją danych użytkownika i odczytem pojedynczego użytkownika (\texttt{GET /\allowbreak{}user/\allowbreak{}\{id\}}), są dostępne z poziomu interfejsu. Użytkowników administrator przegląda na liście podzielonej według ról. Usunięcie zadania, projektu i użytkownika wymaga potwierdzenia w oknie dialogowym, bo tych operacji nie da się cofnąć.
+
+\subsubsection{Walidacja formularzy}
+
+Dane są sprawdzane w dwóch miejscach:
+\begin{itemize}
+  \item \textbf{w przeglądarce}: formularze Angulara (Reactive Forms) używają walidatorów \texttt{required}, \texttt{email}, \texttt{maxLength} i \texttt{min}. Przy najważniejszych polach pojawia się komunikat o błędzie (np. brak tytułu zadania, za długa nazwa projektu, niepoprawny e-mail), a przycisk zapisu jest aktywny dopiero wtedy, gdy cały formularz jest poprawny,
+  \item \textbf{na serwerze}: obiekty DTO mają adnotacje Bean Validation (\texttt{@NotBlank}, \texttt{@NotNull}, \texttt{@Size}, \texttt{@Email}, \texttt{@FutureOrPresent} itd.), a kontrolery sprawdzają je adnotacją \texttt{@Valid}. Serwer odrzuca błędne dane nawet wtedy, gdy ktoś wyśle zapytanie z pominięciem interfejsu.
+\end{itemize}
+
+Oprócz poprawności formatu serwer sprawdza też reguły biznesowe, np. czy nazwa użytkownika i e-mail nie są już zajęte, czy dana zmiana statusu zadania jest dozwolona albo czy zadanie nie jest przydzielane osobie, która już je wykonuje.
+
+\subsubsection{Wieloekranowy interfejs}
+
+Aplikacja ma 11 odrębnych ekranów, a do tego okna dialogowe:
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{L >{\RR}p{3.4cm} >{\RR}p{4.6cm}}
+\toprule
+\textbf{Ekran} & \textbf{Adres} & \textbf{Dostępny dla} \\
+\midrule
+\endhead
+Logowanie & \texttt{/\allowbreak{}login} & wszystkich \\
+\rowsep
+Lista projektów & \texttt{/\allowbreak{}projects} & zalogowanych \\
+\rowsep
+Szczegóły projektu (zespół, zadania) & \texttt{/\allowbreak{}projects/\allowbreak{}:id} & członków projektu, kierownika, administratora \\
+\rowsep
+Nowy projekt & \texttt{/\allowbreak{}projects/\allowbreak{}new} & administratora \\
+\rowsep
+Edycja projektu & \texttt{/\allowbreak{}projects/\allowbreak{}:id/\allowbreak{}edit} & kierownika, administratora \\
+\rowsep
+Szczegóły zadania (komentarze, zmiana statusu, przydzielenie) & \texttt{/\allowbreak{}tasks/\allowbreak{}:id} & osoby przypisanej, kierownika, administratora \\
+\rowsep
+Nowe zadanie & \texttt{/\allowbreak{}tasks/\allowbreak{}new} & kierownika, administratora \\
+\rowsep
+Edycja zadania & \texttt{/\allowbreak{}tasks/\allowbreak{}:id/\allowbreak{}edit} & kierownika, administratora \\
+\rowsep
+Lista wszystkich zadań & \texttt{/\allowbreak{}tasks} & administratora \\
+\rowsep
+Lista użytkowników & \texttt{/\allowbreak{}users} & administratora \\
+\rowsep
+Nowy użytkownik & \texttt{/\allowbreak{}users/\allowbreak{}new} & administratora \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+Okna dialogowe to potwierdzenie usunięcia oraz okno usuwania projektu, w którym wybiera się, co stanie się z niezakończonymi zadaniami.
+
+\subsubsection{Nawigacja z zachowaniem stanu}
+
+\begin{itemize}
+  \item Nawigację obsługuje Angular Router. Pasek u góry ekranu prowadzi do głównych sekcji, a widoczne w nim odnośniki zależą od roli.
+  \item Stan ekranu jest zapisany w adresie: identyfikator projektu lub zadania jest częścią ścieżki (\texttt{/\allowbreak{}projects/\allowbreak{}5}), a nowe zadanie dostaje projekt w parametrze (\texttt{/\allowbreak{}tasks/\allowbreak{}new?projectId=5}). Dzięki temu po odświeżeniu strony, użyciu przycisku „wstecz” albo otwarciu linku użytkownik trafia dokładnie w to samo miejsce.
+  \item Po zapisaniu zmian użytkownik wraca do właściwego ekranu, np. po utworzeniu projektu od razu otwierają się jego szczegóły.
+  \item Strażnicy tras (\texttt{authGuard}, \texttt{roleGuard}) przekierowują niezalogowanego użytkownika do logowania i nie wpuszczają na ekrany niedostępne dla jego roli.
+  \item Dane pobrane z serwera są przechowywane w serwisach (sygnały Angulara), więc przejście między ekranami nie czyści stanu aplikacji.
+\end{itemize}
+
+\subsubsection{Trwałość danych}
+
+\begin{itemize}
+  \item Wszystkie dane (użytkownicy, projekty, zadania, tagi, komentarze) są zapisywane w relacyjnej bazie MySQL przez Spring Data JPA, więc po ponownym uruchomieniu serwera lub aplikacji nic nie ginie.
+  \item Token logowania jest zapisany w \texttt{localStorage} przeglądarki. Po zamknięciu i ponownym otwarciu aplikacji użytkownik pozostaje zalogowany, dopóki token jest ważny.
+  \item Service Worker przechowuje pliki aplikacji na urządzeniu, więc zainstalowana PWA uruchamia się szybko, nawet przy słabym połączeniu.
+\end{itemize}
+
+\subsubsection{Obsługa błędów}
+
+\begin{itemize}
+  \item \textbf{Backend}: klasa \texttt{GlobalExceptionHandler} przechwytuje wyjątki i zamienia je na odpowiedzi z właściwym kodem HTTP i komunikatem, np. 400 (błędne dane, z listą błędnych pól), 401 (złe dane logowania), 403 (brak uprawnień), 404 (brak obiektu), 409 (konflikt, np. zajęta nazwa użytkownika albo próba usunięcia osoby, która ma przypisane zadania). Błędy bazy danych, np. naruszenie ograniczeń, też mają osobną obsługę. Każdy inny, nieprzewidziany wyjątek daje kod 500 z ogólnym komunikatem, a jego szczegóły trafiają tylko do logu serwera.
+  \item \textbf{Frontend}: każdy serwis ma sygnał \texttt{errorMessage}, a ekran pokazuje jego treść w wyróżnionym polu. Jeśli serwer zwrócił komunikat, wyświetlany jest właśnie on. W pozostałych przypadkach, także przy braku połączenia z siecią, pojawia się ogólny komunikat, np. „Could not load the projects”. Ekran logowania odróżnia błędną nazwę użytkownika lub hasło (kod 401) od braku połączenia z serwerem.
+  \item Gdy serwer odpowie kodem 401 (np. token wygasł), interceptor \texttt{authInterceptor} wylogowuje użytkownika i przenosi go do ekranu logowania.
+\end{itemize}
+
+\subsection{Wymagania niefunkcjonalne}
+
+\subsubsection{Responsywność interfejsu}
+
+\begin{itemize}
+  \item Aplikacja była projektowana najpierw z myślą o telefonie (mobile first). Treść jest wyśrodkowana i ma ograniczoną szerokość (\texttt{max-width: 600px}), więc na telefonie wypełnia ekran, a na komputerze nie rozciąga się na całą szerokość.
+  \item Układ opiera się na Flexboksie i CSS Grid (z zawijaniem elementów), a pola formularzy zajmują całą dostępną szerokość.
+  \item Przyciski mają co najmniej 44 px wysokości, żeby łatwo było trafić w nie palcem.
+  \item Strona ma znacznik \texttt{viewport}, więc przeglądarka mobilna nie pomniejsza jej jak wersji na komputer.
+\end{itemize}
+
+\subsubsection{Zgodność z Material Design 3}
+
+Interfejs jest zbudowany z komponentów Angular Material, które realizują specyfikację Material Design 3. Motyw (kolory, typografia, kształty) jest zdefiniowany w pliku \texttt{material-theme.scss} funkcją \texttt{mat.theme()}. Zgodnie z zasadami M3 główna akcja formularza to przycisk wypełniony (\texttt{mat-flat-button}), a pozostałe to przyciski z obramowaniem (\texttt{mat-stroked-button}). Wygląd okien dialogowych jest ujednolicony z kartami w globalnym pliku stylów.
+
+\subsubsection{Czytelny i modularny kod}
+
+\begin{itemize}
+  \item Backend ma budowę warstwową (kontroler, serwis, repozytorium), a dane przechodzą przez API wyłącznie jako obiekty DTO, mapowane przez MapStruct.
+  \item Uprawnienia są opisane deklaratywnie (\texttt{@PreAuthorize}) bezpośrednio przy endpointach, a bardziej złożone reguły wydzielono do klas \texttt{ProjectSecurity} i \texttt{TaskSecurity}.
+  \item Frontend jest podzielony na samodzielne komponenty (osobny folder dla każdego ekranu) i serwisy odpowiedzialne za komunikację z API. Wspólne elementy, np. okno potwierdzenia, są używane na wielu ekranach.
+  \item Kod jest formatowany przez Prettier, a nazwy klas i metod opisują, co robią.
+\end{itemize}
+
+\subsubsection{Ograniczenie niepotrzebnych operacji w głównym wątku}
+
+\begin{itemize}
+  \item Zapytania do serwera są asynchroniczne (\texttt{HttpClient} i RxJS), więc interfejs nie blokuje się w czasie oczekiwania na odpowiedź.
+  \item Wszystkie cięższe operacje (filtrowanie danych, sprawdzanie uprawnień, przenoszenie zadań przy usuwaniu projektu) wykonuje serwer, a przeglądarka tylko wyświetla wynik.
+  \item Stan jest przechowywany w sygnałach, więc Angular odświeża tylko te fragmenty ekranu, których dane się zmieniły. Wartości pochodne (\texttt{computed}), np. liczba pozostałych zadań, są przeliczane tylko wtedy, gdy zmienią się dane wejściowe.
+  \item Pętle \texttt{@for} w szablonach mają klucz \texttt{track} (identyfikator obiektu), więc po zmianie listy przebudowywane są tylko zmienione elementy.
+\end{itemize}
+
+\subsubsection{Odporność na zmianę konfiguracji urządzenia}
+
+W natywnej aplikacji na Androida obrót ekranu domyślnie tworzy bieżący ekran (aktywność) od nowa. W aplikacji przeglądarkowej zmiana konfiguracji (obrót ekranu, zmiana rozmiaru okna) niczego nie restartuje: układ tylko dopasowuje się do nowego rozmiaru dzięki responsywnym stylom, a stan przechowywany w serwisach pozostaje bez zmian. Nawet pełne przeładowanie strony nie powoduje utraty danych: adres zawiera informację, który ekran i który obiekt był otwarty, token logowania jest w \texttt{localStorage}, a dane są ponownie pobierane z serwera.
+
+\subsubsection{Podstawowe mechanizmy ochrony danych}
+
+\begin{itemize}
+  \item \textbf{Uwierzytelnianie}: logowanie zwraca token JWT podpisany kluczem serwera, a własny filtr \texttt{JwtAuthFilter} sprawdza go przy każdym zapytaniu.
+  \item \textbf{Autoryzacja}: każdy endpoint ma regułę \texttt{@PreAuthorize}. Użytkownik widzi tylko projekty, do których należy, i tylko zadania, do których ma prawo. Interfejs dodatkowo ukrywa przyciski i ekrany niedostępne dla danej roli.
+  \item \textbf{Hasła} są zapisywane w bazie wyłącznie jako skrót BCrypt.
+  \item \textbf{Brak wycieku danych}: API zwraca obiekty DTO, a nie encje, więc np. hasło użytkownika nigdy nie opuszcza serwera. Przy nieprzewidzianym błędzie serwer odsyła tylko ogólny komunikat, bez szczegółów technicznych (np. treści zapytań SQL czy nazw klas).
+  \item \textbf{Konfiguracja}: dane dostępowe do bazy, klucz JWT i hasło administratora są podawane w zmiennych środowiskowych, a nie zapisane w kodzie.
+  \item \textbf{Kontener Docker} uruchamia aplikację jako zwykły użytkownik, a nie jako root.
+\end{itemize}
+
+\subsubsection{Zgodność z zasadami dostępności}
+
+\begin{itemize}
+  \item Komponenty Angular Material mają wbudowaną obsługę dostępności: role ARIA, obsługę klawiatury i widoczny fokus.
+  \item Przyciski z samą ikoną mają opis \texttt{aria-label} (np. „Logout”, „Remove member”, „Delete user …”), który odczytuje czytnik ekranu. Logo ma tekst alternatywny (\texttt{alt}).
+  \item Pola formularzy mają etykiety (\texttt{mat-label}), a komunikaty o błędach są wyświetlane jako tekst przy polu, a nie tylko kolorem.
+  \item Kolory pochodzą z palety motywu Material Design 3, która jest dobrana pod kątem odpowiedniego kontrastu tekstu i tła.
+  \item Duże obszary dotyku (przyciski o wysokości co najmniej 44 px) ułatwiają obsługę osobom z mniejszą precyzją ruchów.
+\end{itemize}
+
+\subsection{Możliwość rozbudowy aplikacji}
+
+Budowa aplikacji ułatwia dodawanie nowych funkcji:
+\begin{itemize}
+  \item nowy obiekt w systemie wymaga dodania encji, repozytorium, serwisu, kontrolera i DTO według tego samego schematu, prawie bez zmian w istniejącym kodzie,
+  \item nowe uprawnienia dopisuje się jako regułę \texttt{@PreAuthorize} albo metodę w klasach \texttt{ProjectSecurity} i \texttt{TaskSecurity},
+  \item nowy ekran to kolejny samodzielny komponent i wpis w \texttt{app.routes.ts}, a gotowe serwisy, strażnicy i okna dialogowe można wykorzystać ponownie,
+  \item oddzielenie frontendu od backendu przez REST API pozwala w przyszłości dodać innego klienta (np. natywną aplikację mobilną) bez zmian na serwerze.
+\end{itemize}
+
+Naturalne kierunki rozbudowy to funkcje pominięte w punkcie~\ref{sec:poza-zakresem} (tablica Kanban, powiadomienia, załączniki, praca offline) oraz zarządzanie tagami, których obecnie nie można tworzyć ani przeglądać z poziomu aplikacji.
+
+
+\clearpage
+\section{Diagram architektury}
+
+Rysunek~\ref{fig:architektura} pokazuje główne części aplikacji i drogę zapytania: od ekranu w przeglądarce, przez serwis i interceptor dołączający token, do serwera, gdzie trafia kolejno do filtra bezpieczeństwa, kontrolera, serwisu i repozytorium, a na końcu do bazy danych. Odpowiedź wraca tą samą drogą jako obiekt DTO w formacie JSON.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  node distance=6mm and 6mm,
+  box/.style={draw, rounded corners=3pt, fill=white, align=center, minimum height=1.1cm, inner sep=4pt},
+  main/.style={box, fill=blue!6},
+  helper/.style={box, fill=gray!10},
+  layer/.style={main, text width=5.6cm},
+  side/.style={helper, text width=3.1cm},
+  group/.style={draw, dashed, rounded corners=6pt, inner sep=9pt},
+  grouplabel/.style={anchor=south west, font=\small\bfseries, inner sep=2pt},
+  arr/.style={-{Stealth[length=2.4mm]}, thick},
+  weak/.style={-{Stealth[length=2mm]}, dashed},
+  lbl/.style={font=\footnotesize, align=center, fill=white, inner sep=2pt},
+]
+% ---------- Klient ----------
+\node[main, text width=3.2cm] (comp) {Komponenty\\(ekrany)};
+\node[main, text width=3.2cm, right=of comp] (fsvc) {Serwisy\\(stan w sygnałach)};
+\node[main, text width=3.4cm, right=of fsvc] (http) {\texttt{HttpClient}\\+ \texttt{authInterceptor}};
+\node[helper, text width=3.2cm, above=of comp] (router) {Angular Router\\\texttt{authGuard}, \texttt{roleGuard}};
+\node[helper, text width=3.2cm, above=of fsvc] (sw) {Service Worker\\(pliki aplikacji)};
+\node[helper, text width=3.4cm, above=of http] (ls) {\texttt{localStorage}\\(token JWT)};
+
+\draw[arr] (router) -- (comp);
+\draw[arr] (comp) -- (fsvc);
+\draw[arr] (fsvc) -- (http);
+\draw[weak] (ls) -- node[lbl, right=1pt, fill=none] {token} (http);
+
+\begin{scope}[on background layer]
+  \node[group, fit=(router)(comp)(http)(ls)] (client) {};
+\end{scope}
+\node[grouplabel] at (client.north west) {Klient: Angular PWA (przeglądarka lub telefon)};
+
+% ---------- Serwer ----------
+\node[layer, below=2.9cm of fsvc] (filter) {Spring Security: \texttt{JwtAuthFilter}\\(sprawdzenie tokenu JWT)};
+\node[layer, below=of filter] (ctrl) {Kontrolery REST\\\texttt{@PreAuthorize}, \texttt{ProjectSecurity}, \texttt{TaskSecurity}};
+\node[layer, below=of ctrl] (svc) {Serwisy\\(logika biznesowa)};
+\node[layer, below=of svc] (repo) {Repozytoria\\(Spring Data JPA, Hibernate)};
+\node[side, left=of filter] (static) {Pliki frontendu\\(katalog \texttt{static})};
+\node[side, right=1.5cm of ctrl] (handler) {\texttt{GlobalException-}\\\texttt{Handler}};
+\node[side, right=1.5cm of svc] (mapper) {MapStruct\\(encje $\leftrightarrow$ DTO)};
+
+\draw[arr] (filter) -- (ctrl);
+\draw[arr] (ctrl) -- (svc);
+\draw[arr] (svc) -- (repo);
+\draw[weak] (ctrl) -- node[lbl, above, fill=none] {wyjątki} (handler);
+\draw[weak] (svc) -- (mapper);
+
+\begin{scope}[on background layer]
+  \node[group, fit=(static)(filter)(handler)(mapper)(repo)] (server) {};
+\end{scope}
+\node[grouplabel, anchor=north east, align=right] at ([shift={(-0.2,-0.15)}]server.north east) {Serwer: Spring Boot\\(kontener Docker)};
+
+% ---------- Baza danych ----------
+\node[draw, cylinder, shape border rotate=90, aspect=0.25, fill=gray!10,
+      minimum height=1.4cm, minimum width=2.8cm, below=1.3cm of repo] (db) {MySQL};
+\draw[arr] (repo) -- node[lbl, right=2pt, fill=none] {SQL (JDBC)} (db);
+
+% ---------- Połączenia klient - serwer ----------
+\draw[arr] (http.south) -- ++(0,-0.6) -| node[lbl, pos=0.75, right=2pt, fill=none, align=left] {REST API: JSON,\\token w nagłówku \texttt{Authorization}} (filter.north);
+\draw[weak] (static.north) -- node[lbl, right=2pt, fill=none, align=left] {pliki aplikacji\\(HTML, JS, CSS)} (static.north |- client.south);
+\end{tikzpicture}
+\caption{Architektura aplikacji. Ciągłe strzałki pokazują drogę zapytania, przerywane zależności pomocnicze.}
+\label{fig:architektura}
+\end{figure}
+
+
+\clearpage
+\section{Diagram przypadków użycia}
+
+Rysunek~\ref{fig:przypadki-uzycia} pokazuje, co poszczególne role mogą zrobić w aplikacji. Strzałki z pustym grotem między aktorami oznaczają dziedziczenie uprawnień: kierownik może wykonać wszystkie przypadki użycia pracownika, a administrator wszystkie przypadki użycia kierownika. Kierownik wykonuje swoje operacje tylko w projektach, którymi kieruje, a administrator w każdym projekcie. Wszystkie przypadki użycia poza logowaniem wymagają wcześniejszego zalogowania. Przeniesienie niezakończonych zadań jest opcjonalnym rozszerzeniem (\guillemotleft extend\guillemotright) usuwania projektu.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  uc/.style={draw, ellipse, fill=blue!6, align=center, font=\footnotesize, minimum width=4.9cm, minimum height=0.8cm, inner sep=0pt},
+  link/.style={draw, thin},
+  gen/.style={-{Triangle[open, length=3mm, width=3mm]}, thick},
+  ext/.style={-{Stealth[length=2mm]}, dashed},
+  pics/actor/.style={code={
+    \draw[thick] (0,0.58) circle (0.18);
+    \draw[thick] (0,0.40) -- (0,-0.05);
+    \draw[thick] (-0.3,0.25) -- (0.3,0.25);
+    \draw[thick] (0,-0.05) -- (-0.22,-0.45);
+    \draw[thick] (0,-0.05) -- (0.22,-0.45);
+    \node[anchor=south, font=\footnotesize\bfseries, fill=white, inner sep=1pt] at (0,0.8) {#1};
+    \coordinate (-c) at (0,0.15);
+    \coordinate (-t) at (0,1.25);
+    \coordinate (-b) at (0,-0.5);
+  }},
+]
+% ---------- Przypadki użycia pracownika ----------
+\node[uc] (login) at (0,-0.00)     {Zaloguj się};
+\node[uc] (projects) at (0,-1.10) {Przeglądaj\\swoje projekty};
+\node[uc] (tasks) at (0,-2.20)  {Przeglądaj zadania\\w projekcie};
+\node[uc] (start) at (0,-3.30) {Rozpocznij zadanie};
+\node[uc] (complete) at (0,-4.40)  {Zakończ zadanie};
+\node[uc] (comment) at (0,-5.50) {Komentuj zadanie};
+
+% ---------- Przypadki użycia kierownika ----------
+\node[uc] (tcreate) at (0,-6.90)  {Utwórz zadanie};
+\node[uc] (tedit) at (0,-8.00) {Edytuj zadanie};
+\node[uc] (tdelete) at (0,-9.10)  {Usuń zadanie};
+\node[uc] (reassign) at (0,-10.20) {Przydziel zadanie\\innej osobie};
+\node[uc] (pedit) at (0,-11.30) {Edytuj dane projektu};
+\node[uc] (members) at (0,-12.40) {Zarządzaj członkami\\projektu};
+
+% ---------- Przypadki użycia administratora ----------
+\node[uc] (pcreate) at (5.3,-0.50)  {Utwórz projekt\\i wybierz kierownika};
+\node[uc] (pdelete) at (5.3,-1.95)  {Usuń projekt};
+\node[uc] (pmove) at (5.3,-3.70)  {Przenieś niezakończone\\zadania do innego\\projektu};
+\node[uc] (alltasks) at (5.3,-5.60)  {Przeglądaj\\wszystkie zadania};
+\node[uc] (users) at (5.3,-7.50)  {Przeglądaj\\użytkowników};
+\node[uc] (ucreate) at (5.3,-9.40)  {Utwórz konto\\użytkownika};
+\node[uc] (udelete) at (5.3,-11.30) {Usuń konto\\użytkownika};
+
+\draw[ext] (pmove) -- node[right=2pt, font=\footnotesize] {\guillemotleft extend\guillemotright} (pdelete);
+
+% ---------- Granica systemu ----------
+\begin{scope}[on background layer]
+  \node[draw, rounded corners=4pt, inner sep=10pt, fit=(login)(projects)(members)(pcreate)(udelete)] (system) {};
+\end{scope}
+\node[anchor=south, font=\small\bfseries] at (system.north) {Aplikacja do zarządzania zadaniami};
+
+% ---------- Aktorzy ----------
+\pic (emp) at (-4.1,-2.75) {actor=Pracownik};
+\pic (man) at (-4.1,-9.65) {actor=Kierownik};
+\pic (adm) at (9.5,-6.0)  {actor=Administrator};
+
+% linie na warstwie tła, żeby chowały się pod podpisami aktorów
+\begin{scope}[on background layer]
+  \foreach \u in {login, projects, tasks, start, complete, comment}
+    \draw[link] (emp-c) -- (\u.west);
+  \foreach \u in {tcreate, tedit, tdelete, reassign, pedit, members}
+    \draw[link] (man-c) -- (\u.west);
+  \foreach \u in {pcreate, pdelete, alltasks, users, ucreate, udelete}
+    \draw[link] (adm-c) -- (\u.east);
+\end{scope}
+
+% ---------- Dziedziczenie aktorów ----------
+\draw[gen] (man-t) -- (emp-b);
+\draw[gen] (adm-b) -- (adm-b |- 0,-14.0) -| ([yshift=-0.05cm]man-b);
+\end{tikzpicture}
+\caption{Diagram przypadków użycia. Pusty grot oznacza dziedziczenie uprawnień między aktorami.}
+\label{fig:przypadki-uzycia}
+\end{figure}
+
+
+\clearpage
+\section{Diagram bazy danych}
+
+Rysunek~\ref{fig:baza-danych} pokazuje schemat bazy danych MySQL. Tabele tworzy i aktualizuje Hibernate na podstawie encji JPA (pakiet \texttt{model}). Aplikacja ma pięć tabel głównych i dwie tabele łączące, które realizują relacje wiele-do-wielu: członkostwo użytkowników w projektach (\texttt{project\_assignee\_link}) oraz tagi zadań (\texttt{task\_tag\_link}). Klucz główny tabeli łączącej składa się z obu jej kolumn, więc ta sama para nie może wystąpić dwa razy.
+
+Pozostałe relacje to jeden-do-wielu: projekt ma jednego kierownika (\texttt{manager\_id}), zadanie należy do jednego projektu i jest przypisane jednej osobie (\texttt{project\_id}, \texttt{user\_id}), a komentarz ma autora i dotyczy jednego zadania (\texttt{author\_id}, \texttt{task\_id}). Kolumny \texttt{role} i \texttt{status} przechowują nazwy wartości wyliczeniowych: \texttt{ADMIN}, \texttt{MANAGER}, \texttt{EMPLOYEE} oraz \texttt{TODO}, \texttt{IN\_PROGRESS}, \texttt{COMPLETED}. Adres e-mail musi być unikalny. Wymagane są m.in. e-mail, hasło (zapisane jako skrót BCrypt), data utworzenia projektu i termin zadania.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  db/.style={draw, rectangle split, rectangle split parts=2, rectangle split part fill={blue!12, white}, inner sep=3pt},
+  rel/.style={draw, thick},
+  card/.style={font=\scriptsize\bfseries, inner sep=1.5pt},
+]
+% ---------- Tabele ----------
+\node[db] (users) {\dbtable{users\_tbl}{
+  \PK & \texttt{id} & int \\
+      & \texttt{u\_name} & varchar(35) \\
+  \UQ & \texttt{email} & varchar(255) \\
+      & \texttt{password} & varchar(255) \\
+      & \texttt{role} & enum \\}};
+
+\node[db, right=1.2cm of users] (tasks) {\dbtable{tasks\_tbl}{
+  \PK & \texttt{id} & int \\
+      & \texttt{title} & varchar(255) \\
+      & \texttt{status} & enum \\
+      & \texttt{due\_date} & datetime(6) \\
+  \FK & \texttt{project\_id} & int \\
+  \FK & \texttt{user\_id} & int \\}};
+
+\node[db, above=1.6cm of users] (assignees) {\dbtable{project\_assignee\_link}{
+  \PK, \FK & \texttt{project\_id} & int \\
+  \PK, \FK & \texttt{user\_id} & int \\}};
+
+\node[db, above=1.6cm of tasks] (projects) {\dbtable{projects\_tbl}{
+  \PK & \texttt{id} & int \\
+      & \texttt{name} & varchar(35) \\
+      & \texttt{description} & varchar(255) \\
+      & \texttt{created\_at} & datetime(6) \\
+  \FK & \texttt{manager\_id} & int \\}};
+
+\node[db, right=1.0cm of tasks] (tasktags) {\dbtable{task\_tag\_link}{
+  \PK, \FK & \texttt{task\_id} & int \\
+  \PK, \FK & \texttt{tag\_id} & int \\}};
+
+\node[db, below=1.6cm of tasktags] (tags) {\dbtable{tags\_tbl}{
+  \PK & \texttt{id} & int \\
+      & \texttt{tag\_name} & varchar(255) \\}};
+
+\node[db, anchor=north] (comments) at ($(users.south)!0.5!(tasks.south) + (0,-1.6)$) {\dbtable{comments\_tbl}{
+  \PK & \texttt{id} & int \\
+      & \texttt{content} & varchar(255) \\
+      & \texttt{created\_at} & datetime(6) \\
+  \FK & \texttt{author\_id} & int \\
+  \FK & \texttt{task\_id} & int \\}};
+
+% ---------- Relacje (1 = strona klucza głównego, N = strona klucza obcego; nazwy kluczy obcych są w tabelach) ----------
+% członkostwo w projekcie
+\draw[rel] (assignees.south) -- (users.north)
+  node[card, pos=0.12, right] {N} node[card, pos=0.88, right] {1};
+\draw[rel] (assignees.east) -- (assignees.east -| projects.west)
+  node[card, pos=0.1, above] {N} node[card, pos=0.9, above] {1};
+% kierownik projektu
+\coordinate (mgrStart) at ($(projects.south) + (-1.4,0)$);
+\coordinate (mgrEnd) at ($(users.north) + (1.3,0)$);
+\draw[rel] (mgrStart) -- ++(0,-0.65) -| (mgrEnd);
+\node[card, right] at ($(mgrStart) + (0,-0.2)$) {N};
+\node[card, right] at ($(mgrEnd) + (0,0.2)$) {1};
+% zadanie: projekt i osoba
+\draw[rel] (projects.south) -- (tasks.north)
+  node[card, pos=0.12, right] {1} node[card, pos=0.88, right] {N};
+\draw[rel] (tasks.west) -- (tasks.west -| users.east)
+  node[card, pos=0.1, above] {N} node[card, pos=0.9, above] {1};
+% komentarze
+\draw[rel] (comments.west) -| (users.south);
+\node[card, above] at ($(comments.west) + (-0.15,0)$) {N};
+\node[card, right] at ($(users.south) + (0,-0.2)$) {1};
+\draw[rel] (comments.east) -| (tasks.south);
+\node[card, above] at ($(comments.east) + (0.15,0)$) {N};
+\node[card, right] at ($(tasks.south) + (0,-0.2)$) {1};
+% tagi zadań
+\draw[rel] (tasks.east) -- (tasks.east -| tasktags.west)
+  node[card, pos=0.15, above] {1} node[card, pos=0.85, above] {N};
+\draw[rel] (tags.north) -- (tasktags.south)
+  node[card, pos=0.15, right] {1} node[card, pos=0.85, right] {N};
+\end{tikzpicture}
+\caption{Diagram bazy danych. PK: klucz główny, FK: klucz obcy, UQ: wartość unikalna. Na liniach relacji 1 oznacza stronę klucza głównego, a N stronę klucza obcego.}
+\label{fig:baza-danych}
+\end{figure}
+
+\clearpage
+\section{Zrzuty ekranu}
+
+Zrzuty zostały wykonane na telefonie (iPhone), w aplikacji zainstalowanej na ekranie głównym jako PWA, dlatego nie widać na nich paska adresu ani przycisków przeglądarki. Dane w aplikacji są przykładowe. Pasek nawigacji u góry zależy od roli: administrator widzi zakładki \emph{My Projects}, \emph{Task List} i \emph{Users}, a pracownik i kierownik tylko \emph{My Projects}.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \shot{login.jpg}
+    \caption{Formularz logowania. Przycisk jest nieaktywny, dopóki pola są puste.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \shot{loginwrongpass.jpg}
+    \caption{Błędne hasło: komunikat w czerwonym polu pod formularzem.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \shot{tasklist.jpg}
+    \caption{Lista wszystkich zadań (administrator) z licznikiem niezakończonych zadań.}
+  \end{subfigure}
+  \caption{Logowanie i lista zadań}
+  \label{fig:zrzuty-logowanie}
+\end{figure}
+
+Na liście zadań kolor karty odpowiada statusowi: szary to \texttt{TODO}, żółty \texttt{IN\_PROGRESS}, a zielony z przekreślonym tytułem \texttt{COMPLETED}. Przycisk na karcie zmienia status na następny (\emph{Start}, \emph{Complete}); przy zakończonym zadaniu go nie ma.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \shot{projectlist.jpg}
+    \caption{Lista projektów z licznikiem i przyciskiem tworzenia projektu (administrator).}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \shot{projectviewforuser.jpg}
+    \caption{Szczegóły projektu w widoku pracownika: opis, licznik i zadania.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \shot{managerviewproj.jpg}
+    \caption{Szczegóły projektu dla kierownika lub administratora: dodatkowo lista członków zespołu i przycisk nowego zadania.}
+  \end{subfigure}
+  \caption{Projekty}
+  \label{fig:zrzuty-projekty}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \shot{createnewproj.jpg}
+    \caption{Nowy projekt z wyborem kierownika z listy.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \shot{editproj.jpg}
+    \caption{Edycja projektu z polami wypełnionymi aktualnymi danymi.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \shot{deleteproj.jpg}
+    \caption{Usuwanie projektu z wyborem, co zrobić z niezakończonymi zadaniami.}
+  \end{subfigure}
+  \caption{Zarządzanie projektami}
+  \label{fig:zrzuty-zarzadzanie}
+\end{figure}
+
+\clearpage
+W szczegółach zadania komentarz można dodać dopiero po wpisaniu treści, a licznik pod polem pokazuje limit 255 znaków. Na liście użytkowników przy każdej osobie jest przycisk usunięcia, poza wierszem zalogowanego administratora, żeby nie mógł usunąć samego siebie.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \shot{taskdetails.jpg}
+    \caption{Szczegóły zadania z komentarzami i przyciskami usuwania, edycji i przydzielenia.}
+  \end{subfigure}\hspace{0.06\textwidth}
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \shot{userstab.jpg}
+    \caption{Lista użytkowników pogrupowana według ról (administrator).}
+  \end{subfigure}
+  \caption{Szczegóły zadania i lista użytkowników}
+  \label{fig:zrzuty-zadanie-uzytkownicy}
+\end{figure}
+
+\clearpage
+\section{Instalacja i uruchomienie}
+
+Aplikacja działa w dwóch kontenerach Dockera: w jednym baza MySQL, w drugim serwer Spring Boot, który udostępnia API oraz zbudowany frontend. Telefon łączy się z serwerem na laptopie przez tunel, który udostępnia serwer pod publicznym adresem \texttt{https}. Poniższe polecenia są dla Linuksa (na macOS są takie same, na Windowsie najprościej użyć WSL).
+
+\subsection{Wymagania}
+
+\begin{itemize}
+  \item \textbf{Docker}: do uruchomienia bazy i serwera. Javy ani Mavena nie trzeba instalować, bo serwer jest budowany wewnątrz obrazu.
+  \item \textbf{Node.js} z \textbf{npm} oraz \textbf{Angular CLI} (\texttt{npm install -g @angular/cli}): do zbudowania frontendu. Projekt był budowany na Node.js 24 i Angular CLI 22.
+  \item \textbf{Git}: do pobrania kodu.
+  \item \textbf{cloudflared}: do tunelu (instalacja w punkcie~\ref{sec:tunel}).
+  \item Telefon z przeglądarką Safari (iPhone) albo Chrome (Android).
+\end{itemize}
+
+\subsection{Pobranie kodu i konfiguracja}
+
+Kod źródłowy jest w publicznym repozytorium na GitHubie, którego adres podano na pierwszej stronie. Repozytorium trzeba sklonować do katalogu domowego, bo skrypt \texttt{deploy.sh} korzysta ze ścieżki \texttt{\textasciitilde/\allowbreak{}TaskManagementApp}:
+
+{\small
+\begin{verbatim}
+cd ~
+git clone https://github.com/kamilszt00/TaskManagementApp.git
+cd TaskManagementApp
+\end{verbatim}
+}
+
+Hasła i klucze nie są zapisane w kodzie. Serwer czyta je ze zmiennych środowiskowych, które najwygodniej zapisać w pliku \texttt{.env} w katalogu głównym projektu (plik jest w \texttt{.gitignore}, więc nie trafia do repozytorium). Przykładowa zawartość:
+
+{\small
+\begin{verbatim}
+DB_HOST=localhost
+DB_USER=task
+DB_PASSWORD=haslo-do-bazy
+JWT_SECRET=co-najmniej-32-znaki-losowego-tekstu
+ADMIN_USERNAME=admin
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=haslo-administratora
+\end{verbatim}
+}
+
+\begin{itemize}
+  \item \texttt{DB\_HOST}, \texttt{DB\_USER}, \texttt{DB\_PASSWORD}: adres bazy oraz login i hasło jej użytkownika. Wartość \texttt{localhost} jest dla serwera uruchamianego bez Dockera; w Dockerze adres bazy jest podawany osobno (punkt~\ref{sec:docker}).
+  \item \texttt{JWT\_SECRET}: klucz do podpisywania tokenów. Musi mieć co najmniej 32 znaki, inaczej serwer nie wygeneruje tokenu. Losowy klucz można wygenerować poleceniem \texttt{openssl rand -base64 48}.
+  \item \texttt{ADMIN\_USERNAME}, \texttt{ADMIN\_EMAIL}, \texttt{ADMIN\_PASSWORD}: dane pierwszego administratora. Konto jest tworzone przy starcie serwera tylko wtedy, gdy w bazie nie ma jeszcze żadnego administratora, a hasło nie jest puste. Pozostałych użytkowników administrator dodaje już w aplikacji.
+\end{itemize}
+
+\subsection{Budowanie frontendu}
+
+Frontend trzeba zbudować, zanim powstanie obraz Dockera, bo serwer udostępnia go z katalogu \texttt{src/\allowbreak{}main/\allowbreak{}resources/\allowbreak{}static}. Przy pierwszym uruchomieniu trzeba też zainstalować zależności:
+
+{\small
+\begin{verbatim}
+cd task-client
+npm ci
+cd ..
+./deploy.sh
+\end{verbatim}
+}
+
+Skrypt \texttt{deploy.sh} buduje wersję produkcyjną (\texttt{ng build}) i kopiuje gotowe pliki do katalogu \texttt{static}. Wersja produkcyjna wysyła zapytania pod ten sam adres, z którego została otwarta, więc działa zarówno pod \texttt{localhost}, jak i pod adresem tunelu.
+
+\subsection{Uruchomienie w Dockerze}
+\label{sec:docker}
+
+Oba kontenery są podłączone do wspólnej sieci, dzięki czemu serwer widzi bazę pod nazwą jej kontenera (\texttt{task-mysql}).
+
+\medskip\noindent\textbf{1. Sieć i baza danych.} Login i hasło bazy muszą być takie same jak \texttt{DB\_USER} i \texttt{DB\_PASSWORD} w pliku \texttt{.env}. Przy pierwszym starcie MySQL sam tworzy bazę \texttt{task\_api\_db} i użytkownika z dostępem do niej, a dane trafiają do wolumenu \texttt{task-mysql-data}, więc nie giną po zatrzymaniu kontenera.
+
+{\small
+\begin{verbatim}
+docker network create task-net
+docker run -d --name task-mysql --network task-net \
+  -e MYSQL_ROOT_PASSWORD=haslo-roota \
+  -e MYSQL_DATABASE=task_api_db \
+  -e MYSQL_USER=task -e MYSQL_PASSWORD=haslo-do-bazy \
+  -v task-mysql-data:/var/lib/mysql \
+  mysql:8.4
+\end{verbatim}
+}
+
+\medskip\noindent\textbf{2. Obraz serwera.} Dwuetapowy \texttt{Dockerfile} kompiluje aplikację w obrazie z JDK, a do obrazu końcowego kopiuje tylko gotowy plik \texttt{.jar} (razem z frontendem z katalogu \texttt{static}). Pierwsze budowanie trwa kilka minut, bo Maven pobiera zależności.
+
+{\small
+\begin{verbatim}
+docker build -t task-management .
+\end{verbatim}
+}
+
+\medskip\noindent\textbf{3. Serwer.} Zmienne są wczytywane z pliku \texttt{.env}, a \texttt{-e DB\_HOST=task-mysql} zastępuje adres bazy nazwą jej kontenera. Opcja \texttt{--restart on-failure} uruchamia serwer ponownie, jeśli wystartuje szybciej niż baza i nie zdoła się z nią połączyć.
+
+{\small
+\begin{verbatim}
+docker run -d --name task-app --network task-net -p 8080:8080 \
+  --env-file .env -e DB_HOST=task-mysql \
+  --restart on-failure \
+  task-management
+\end{verbatim}
+}
+
+\medskip\noindent\textbf{4. Sprawdzenie.} Polecenie \texttt{docker logs -f task-app} pokazuje logi serwera; gdy pojawi się linia \texttt{Started TaskMangementApplication}, aplikacja jest gotowa. Pod adresem \texttt{http://\allowbreak{}localhost:8080} powinien otworzyć się ekran logowania, na którym można zalogować się danymi administratora z pliku \texttt{.env}. Przy pierwszym starcie Hibernate sam tworzy tabele w bazie.
+
+\medskip\noindent\textbf{Zatrzymanie, ponowne uruchomienie i aktualizacja.}
+
+\begin{itemize}
+  \item Zatrzymanie: \texttt{docker stop task-app task-mysql}. Ponowne uruchomienie: \texttt{docker start task-mysql task-app}. Dane zostają w wolumenie.
+  \item Po zmianach w kodzie trzeba znowu uruchomić \texttt{./deploy.sh} (jeśli zmienił się frontend) i \texttt{docker build}, a potem usunąć stary kontener serwera (\texttt{docker rm -f task-app}) i uruchomić go poleceniem z kroku~3. Kontenera bazy nie trzeba ruszać.
+\end{itemize}
+
+\subsection{Tunel do telefonu}
+\label{sec:tunel}
+
+Telefon nie ma dostępu do adresu \texttt{localhost} laptopa, a instalacja PWA i Service Worker wymagają połączenia przez \texttt{https}. Oba problemy rozwiązuje tunel Cloudflare (\emph{Quick Tunnel}), który nie wymaga zakładania konta. Program \texttt{cloudflared} jest w repozytoriach części dystrybucji (np. na Arch Linux \texttt{sudo pacman -S cloudflared}, na macOS \texttt{brew install cloudflared}); dla pozostałych systemów jest do pobrania ze strony Cloudflare.
+
+Przy działającym serwerze, w osobnym terminalu:
+
+{\small
+\begin{verbatim}
+cloudflared tunnel --url http://localhost:8080
+\end{verbatim}
+}
+
+Po kilku sekundach program wypisuje losowy adres, który zaczyna się od \texttt{https://} i kończy na \texttt{.trycloudflare.com}. Pod tym adresem aplikacja jest dostępna z dowolnego urządzenia, także przez sieć komórkową.
+
+\begin{itemize}
+  \item Tunel działa tylko wtedy, gdy laptop jest włączony, a serwer i \texttt{cloudflared} są uruchomione.
+  \item Każde uruchomienie \texttt{cloudflared} daje nowy adres. Aplikacja zainstalowana na telefonie zapamiętuje stary adres, więc po ponownym uruchomieniu tunelu trzeba ją usunąć i zainstalować od nowa.
+  \item Adres tunelu jest publiczny. Aplikacja wymaga zalogowania, ale tunelu nie warto zostawiać włączonego dłużej, niż to potrzebne.
+\end{itemize}
+
+\subsection{Instalacja na telefonie jako aplikacja}
+
+Po instalacji aplikacja ma własną ikonę na ekranie głównym i otwiera się na pełnym ekranie, bez paska adresu i przycisków przeglądarki (\texttt{"display": "standalone"} w pliku \texttt{manifest.webmanifest}). Nie trzeba jej publikować w sklepie z aplikacjami.
+
+\medskip\noindent\textbf{iPhone (Safari)}
+
+\begin{enumerate}
+  \item Otwórz adres tunelu w Safari. Od iOS 16.4 tę samą opcję w menu udostępniania mają też inne przeglądarki, ale najpewniej działa to w Safari.
+  \item Stuknij przycisk \emph{Udostępnij} (kwadrat ze strzałką w górę).
+  \item Wybierz \emph{Do ekranu początkowego}. Jeśli jest dostępny przełącznik \emph{Otwórz jako aplikację webową}, musi być włączony.
+  \item W razie potrzeby zmień nazwę pod ikoną i stuknij \emph{Dodaj}.
+\end{enumerate}
+
+\medskip\noindent\textbf{Android (Chrome)}
+
+\begin{enumerate}
+  \item Otwórz adres tunelu w Chrome i poczekaj kilka sekund, aż strona się załaduje (Service Worker rejestruje się po wczytaniu aplikacji).
+  \item Stuknij baner \emph{Zainstaluj aplikację} albo otwórz menu (trzy kropki w prawym górnym rogu) i wybierz \emph{Zainstaluj aplikację} (w niektórych wersjach: \emph{Dodaj do ekranu głównego}, a potem \emph{Zainstaluj}).
+  \item Potwierdź przyciskiem \emph{Zainstaluj}. Opcja \emph{Utwórz skrót} dodaje tylko zakładkę, która otwiera się z paskiem przeglądarki.
+\end{enumerate}
+
+\medskip\noindent\textbf{Aktualizacja aplikacji na telefonie.} Service Worker przechowuje pliki aplikacji w pamięci telefonu, więc po nowym \texttt{deploy.sh} telefon może jeszcze przez chwilę pokazywać starą wersję. Nowa wersja pojawia się po zamknięciu i ponownym otwarciu aplikacji (czasem dwukrotnym).
+
+\clearpage
+\section{Testy}
+
+Aplikacja była sprawdzana na trzy sposoby: automatycznymi testami jednostkowymi backendu, automatycznymi testami frontendu oraz ręcznie, przez przejście najważniejszych scenariuszy w przeglądarce na komputerze i na telefonie dla każdej z trzech ról.
+
+\subsection{Testy automatyczne backendu}
+
+Testy jednostkowe (JUnit 6, Mockito, AssertJ) sprawdzają warstwę serwisów, w której znajduje się logika biznesowa. Repozytoria są zastąpione atrapami (mockami), więc testy nie potrzebują bazy danych i trwają kilka sekund. Każdy test ma budowę \emph{given--when--then}: przygotowanie danych, wywołanie metody serwisu i sprawdzenie wyniku albo zgłoszonego wyjątku. Ponad połowa testów sprawdza przypadki, w których operacja powinna zostać odrzucona, bo to one pilnują reguł biznesowych.
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{>{\RR}p{3.8cm} >{\centering\arraybackslash}p{1.1cm} L}
+\toprule
+\textbf{Klasa testowa} & \textbf{Testy} & \textbf{Co sprawdza} \\
+\midrule
+\endhead
+\texttt{TaskServiceTest} & 12 & Tworzenie i usuwanie zadania; zmiany statusu (rozpoczęcie tylko z \texttt{TODO}, zakończenie tylko z \texttt{IN\_PROGRESS}, pozostałe przejścia odrzucone); lista zadań po terminie; przydzielenie zadania innej osobie oraz odrzucenie przydzielenia tej samej osobie i przydzielenia zadania zakończonego. \\
+\rowsep
+\texttt{ProjectServiceTest} & 3 & Usunięcie projektu z przeniesieniem niezakończonych zadań do innego projektu; usunięcie projektu razem ze wszystkimi zadaniami, gdy nie wskazano projektu docelowego; odrzucenie przeniesienia zadań do tego samego projektu. \\
+\rowsep
+\texttt{UserServiceTest} & 8 & Tworzenie użytkownika oraz odrzucenie zajętej nazwy i zajętego e-maila; edycja istniejącego użytkownika i błąd dla nieistniejącego; usunięcie użytkownika razem z jego członkostwem w projektach oraz odrzucenie usunięcia osoby, która kieruje projektem albo ma zadania. \\
+\midrule
+\textbf{Razem} & \textbf{23} & \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+Testy uruchamia polecenie \texttt{./mvnw test}. Dodatkowo GitHub Actions uruchamia je automatycznie przy każdym wypchnięciu zmian i każdym pull requeście do gałęzi \texttt{main}; jeśli któryś test nie przejdzie, obraz Dockera nie jest budowany.
+
+\medskip\noindent\textbf{Wynik:} 23 testy, wszystkie zakończone powodzeniem (0 błędów, 0 pominiętych).
+
+\subsection{Testy automatyczne frontendu}
+
+Frontend ma 16 plików testów (17 testów) uruchamianych przez Vitest w środowisku jsdom, czyli bez otwierania przeglądarki (polecenie \texttt{ng test}). Obejmują wszystkie ekrany poza tworzeniem projektu, a także komponent główny, kartę zadania, okno potwierdzenia, oba strażniki tras (\texttt{authGuard}, \texttt{roleGuard}) i interceptor.
+
+Są to testy podstawowe: sprawdzają, czy każdy komponent, strażnik i interceptor da się poprawnie utworzyć razem z jego zależnościami (routerem, \texttt{HttpClient}, serwisami), a dla komponentu głównego także, czy wyświetla \texttt{router-outlet}. Wychwytują więc błędy w budowie i konfiguracji komponentów, ale nie sprawdzają ich zachowania, np. przekierowania przez strażnika czy wylogowania przez interceptor po odpowiedzi 401. To zachowanie było sprawdzone ręcznie (punkt~\ref{sec:testy-reczne}).
+
+\medskip\noindent\textbf{Wynik:} 17 testów w 16 plikach, wszystkie zakończone powodzeniem.
+
+\subsection{Testy ręczne}
+\label{sec:testy-reczne}
+
+Testy ręczne zostały przeprowadzone w przeglądarce na komputerze oraz na iPhonie, na którym aplikacja była zainstalowana jako PWA i łączyła się z serwerem przez tunel (punkt~\ref{sec:tunel}). Każda rola była sprawdzana na osobnym koncie: administratora, kierownika i pracownika.
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{>{\centering\arraybackslash}p{0.6cm} L >{\RR}p{2.4cm} L}
+\toprule
+\textbf{Nr} & \textbf{Scenariusz} & \textbf{Rola} & \textbf{Oczekiwany wynik} \\
+\midrule
+\endhead
+\multicolumn{4}{l}{\textit{Logowanie i dostęp}} \\
+1 & Logowanie poprawnymi danymi & każda & Przejście do listy projektów \\
+\rowsep
+2 & Logowanie błędnym hasłem & -- & Komunikat „Invalid username or password” \\
+\rowsep
+3 & Wylogowanie & każda & Powrót do ekranu logowania \\
+\rowsep
+4 & Otwarcie adresu aplikacji bez zalogowania & -- & Przekierowanie do \texttt{/\allowbreak{}login} \\
+\rowsep
+5 & Ręczne wpisanie adresu \texttt{/\allowbreak{}users} & pracownik, kierownik & Przekierowanie do listy projektów \\
+\rowsep
+6 & Pasek nawigacji po zalogowaniu & każda & Administrator widzi \emph{Task List} i \emph{Users}, pozostali tylko \emph{My Projects} \\
+\midrule
+\multicolumn{4}{l}{\textit{Zadania}} \\
+7 & Rozpoczęcie i zakończenie własnego zadania & pracownik & Status \texttt{TODO} → \texttt{IN\_PROGRESS} → \texttt{COMPLETED}, zmiana koloru karty \\
+\rowsep
+8 & Utworzenie zadania w projekcie & kierownik & Zadanie pojawia się na liście projektu \\
+\rowsep
+9 & Formularz zadania z pustym tytułem & kierownik & Komunikat przy polu, przycisk zapisu nieaktywny \\
+\rowsep
+10 & Edycja i usunięcie zadania (z potwierdzeniem) & kierownik & Zmiany widoczne od razu, zadanie znika z listy \\
+\rowsep
+11 & Przydzielenie zadania innej osobie, potem próba przydzielenia zadania zakończonego & kierownik & Pierwsze się udaje, drugie kończy się komunikatem serwera \\
+\rowsep
+12 & Dodanie komentarza do zadania & każda & Komentarz pojawia się pod zadaniem, licznik rośnie \\
+\midrule
+\multicolumn{4}{l}{\textit{Projekty}} \\
+13 & Utworzenie projektu z wybranym kierownikiem & administrator & Projekt na liście, widoczny u kierownika \\
+\rowsep
+14 & Edycja nazwy i opisu projektu & kierownik & Nowe dane w szczegółach projektu \\
+\rowsep
+15 & Dodanie i usunięcie członka zespołu & kierownik & Lista członków aktualizuje się od razu \\
+\rowsep
+16 & Usunięcie projektu z przeniesieniem niezakończonych zadań & administrator & Niezakończone zadania w wybranym projekcie, zakończone usunięte \\
+\midrule
+\multicolumn{4}{l}{\textit{Użytkownicy}} \\
+17 & Utworzenie użytkownika, potem drugiego z tą samą nazwą & administrator & Pierwszy na liście, drugi odrzucony z komunikatem \\
+\rowsep
+18 & Usunięcie użytkownika (z potwierdzeniem) & administrator & Użytkownik znika z listy; przy własnym koncie brak przycisku usuwania \\
+\rowsep
+19 & Próba usunięcia osoby, która ma zadania & administrator & Komunikat, że użytkownik jest w użyciu \\
+\midrule
+\multicolumn{4}{l}{\textit{Telefon i zachowanie stanu}} \\
+20 & Instalacja aplikacji na ekranie głównym iPhone'a & -- & Aplikacja otwiera się bez paska przeglądarki \\
+\rowsep
+21 & Odświeżenie strony na \texttt{/\allowbreak{}projects/\allowbreak{}:id} i \texttt{/\allowbreak{}tasks/\allowbreak{}:id} & każda & Ten sam ekran, bez ponownego logowania \\
+\rowsep
+22 & Obrót telefonu na szczegółach zadania & każda & Układ dopasowuje się do ekranu, dane zostają \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+Wszystkie scenariusze zakończyły się oczekiwanym wynikiem. Błędy znalezione wcześniej, w trakcie tworzenia aplikacji, opisuje następny punkt.
+
+\subsection{Błędy wykryte w trakcie testów}
+
+Testy ręczne i przegląd kodu pozwoliły znaleźć kilka błędów, które zostały poprawione przed oddaniem projektu. Dla części z nich powstały testy automatyczne (\texttt{UserServiceTest}, \texttt{ProjectServiceTest}), które pilnują, żeby błąd nie wrócił.
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{L L}
+\toprule
+\textbf{Błąd} & \textbf{Poprawka} \\
+\midrule
+\endhead
+Utworzenie projektu kończyło się błędem 400, bo nic nie ustawiało wymaganej daty utworzenia. & Datę ustawia serwer. \\
+\rowsep
+Projektu nie dało się po prostu usunąć: zawsze trzeba było wskazać projekt docelowy dla zadań. & Projekt docelowy jest opcjonalny; bez niego projekt jest usuwany razem z zadaniami. \\
+\rowsep
+Edycja użytkownika tworzyła nowy obiekt zamiast zmieniać istniejący: hasło było zapisywane jawnym tekstem zamiast skrótu BCrypt, a powiązania z zadaniami i komentarzami ginęły. & Edycja zmienia istniejący obiekt, a hasło jest zapisywane jako skrót BCrypt. \\
+\rowsep
+Usunięcie użytkownika, który kieruje projektem albo ma zadania, kończyło się ogólnym błędem 400. & Odpowiedź 409 z czytelnym komunikatem; członkostwo w projektach jest usuwane automatycznie. \\
+\rowsep
+Zajęty e-mail przy tworzeniu użytkownika dawał ogólny błąd 400. & Odpowiedź 409 z komunikatem, który pojawia się w formularzu. \\
+\rowsep
+Każdy zalogowany użytkownik mógł pobrać dane dowolnej osoby (e-mail, tytuły zadań) przez \texttt{GET /\allowbreak{}user/\allowbreak{}\{id\}}. & Dostęp tylko dla administratora i samego użytkownika. \\
+\rowsep
+Wybranie osoby, która nie jest kierownikiem, jako kierownika projektu dawało ogólny błąd. & Odpowiedź 400 z komunikatem „User is not a manager”. \\
+\rowsep
+Nieoczekiwany błąd serwera mógł przekazać klientowi wewnętrzną treść wyjątku. & Klient dostaje ogólny komunikat 500, a szczegóły trafiają do logu serwera. \\
+\rowsep
+Na telefonie odświeżenie strony projektu lub listy użytkowników nie otwierało aplikacji, bo serwer nie znał tych adresów. & Adresy frontendu są przekazywane do aplikacji Angular. \\
+\rowsep
+Dwa testy frontendu nie przechodziły, bo w ich konfiguracji brakowało routera i \texttt{HttpClient}. & Konfiguracja testów uzupełniona; wszystkie 17 testów przechodzi. \\
+\bottomrule
+\end{xltabular}
+\endgroup
+
+\subsection{Podsumowanie}
+
+Wszystkie testy automatyczne przechodzą: 23 testy backendu i 17 testów frontendu. Scenariusze ręczne dla wszystkich trzech ról zakończyły się oczekiwanym wynikiem, także na telefonie z zainstalowaną aplikacją. Najsłabiej pokryte testami automatycznymi jest zachowanie frontendu, które obecnie jest sprawdzane ręcznie; kolejnym krokiem byłyby testy strażników tras, interceptora i formularzy.
+
+\end{document}

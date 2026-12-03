@@ -19,7 +19,7 @@ export class UserService {
       next: users => {
         this.employees.set(users);
       },
-      error: () => this.errorMessage.set("Cannot load Employees")
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot load Employees")
     })
   }
   loadManagers() {
@@ -27,7 +27,7 @@ export class UserService {
       next: users => {
         this.managers.set(users);
       },
-      error: () => this.errorMessage.set("Cannot load Managers")
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot load Managers")
     })
   }
   loadAdmins() {
@@ -35,7 +35,7 @@ export class UserService {
       next: users => {
         this.admins.set(users);
       },
-      error: () => this.errorMessage.set("Cannot load admins")
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot load admins")
     })
   }
   createUser(request: CreateUserRequest) {
@@ -44,8 +44,8 @@ export class UserService {
         this.router.navigate(['/users']);
         this.errorMessage.set(null);
       },
-      // A duplicate username or email returns only the generic 400, so use our own message
-      error: () => this.errorMessage.set("Cannot create the user. The username or email may already be in use.")
+      // 409 from the backend names the duplicate username or email; the fallback is for network errors
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot create the user.")
     })
   }
 
@@ -58,8 +58,8 @@ export class UserService {
         this.loadManagers();
         this.loadAdmins();
       },
-      // A user who still manages a project, is a member, or has tasks returns only the generic 400
-      error: () => this.errorMessage.set("Cannot delete the user. They may still be assigned to a project or have tasks.")
+      // 409 from the backend says how many projects/tasks are in the way; the fallback is for network errors
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot delete the user.")
     })
   }
 

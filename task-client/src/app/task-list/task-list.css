@@ -125,3 +125,12 @@
 /*.new-task:active {*/
 /*  background: #0d47a1;*/
 /*}*/
+
+/* Same error box as on the other pages */
+.task-error {
+  margin: 16px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fdecea;
+  color: #b3261e;
+}

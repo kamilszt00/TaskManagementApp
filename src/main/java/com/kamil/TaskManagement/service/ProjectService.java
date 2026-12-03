@@ -37,7 +37,6 @@ public class ProjectService {
     public ResponseEntity<ProjectResponse> createProject(CreateProjectRequest request) {
         Project project = projectMapper.toRequest(request);
         project.setCreatedAt(LocalDateTime.now());
-        project.setManager(userRepository.getReferenceById(request.getManagerID()));
         User userManager = userRepository.findById(request.getManagerID()).orElseThrow(() -> new EntityNotFoundException("Manager not found"));
         if (userManager.getRole().equals(UserRole.MANAGER)) {
             project.setManager(userManager);

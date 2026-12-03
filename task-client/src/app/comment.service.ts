@@ -17,7 +17,7 @@ export class CommentService {
         this.comments.set(comments);
         this.errorMessage.set(null);
       },
-      error: () => this.errorMessage.set("Comment cannot be loaded")
+      error: err => this.errorMessage.set(err.error?.message ?? "Comment cannot be loaded")
     })
   }
   addComment(taskId: number, content: string) {
@@ -26,7 +26,7 @@ export class CommentService {
         this.comments.update( comments => [...comments,comment])
         this.errorMessage.set(null);
       },
-      error: () => this.errorMessage.set("Cannot add new comment")
+      error: err => this.errorMessage.set(err.error?.message ?? "Cannot add new comment")
     })
   }
   clear() {

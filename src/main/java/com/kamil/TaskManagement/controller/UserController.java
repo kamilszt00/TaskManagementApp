@@ -28,7 +28,8 @@ public class UserController {
         return userService.createUser(request);
     }
 
-    @PreAuthorize("hasAnyAuthority('MANAGER','ADMIN','EMPLOYEE')")
+    // The response has the email and task titles, so only the admin or the user themselves may read it
+    @PreAuthorize("hasAuthority('ADMIN') or #id == authentication.principal.user.id")
     @GetMapping("/user/{id}")
     public ResponseEntity<UserResponse> getUser(@PathVariable Integer id) {
         return userService.getUser(id);
@@ -42,7 +43,7 @@ public class UserController {
 
     @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("/user/{id}")
-    public ResponseEntity<UserResponse> deleteUser(@PathVariable Integer id) {
+    public ResponseEntity<Void> deleteUser(@PathVariable Integer id) {
         return userService.deleteUser(id);
     }
 

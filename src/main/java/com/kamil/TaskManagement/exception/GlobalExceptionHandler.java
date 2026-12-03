@@ -4,6 +4,7 @@ package com.kamil.TaskManagement.exception;
 import com.kamil.TaskManagement.DTO.ErrorResponse;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.*;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,7 @@ import java.util.HashMap;
 @Setter
 @NoArgsConstructor
 @Builder
+@Slf4j
 @ControllerAdvice
 public class GlobalExceptionHandler {
     @ExceptionHandler(EntityNotFoundException.class)
@@ -45,8 +47,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> genericHandler(Exception ex) {
+        // The real message can expose internals (SQL, class names), so it goes only to the server log
+        log.error("Unexpected error", ex);
         ErrorResponse errorResponse = ErrorResponse.builder()
-                .message(ex.getMessage())
+                .message("Something went wrong on the server. Please try again later.")
                 .status(500)
                 .timestamp(LocalDateTime.now())
                 .build();
@@ -90,6 +94,34 @@ public class GlobalExceptionHandler {
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .message(invalidTaskStateException.getMessage())
                 .status(HttpStatus.CONFLICT.value())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(errorResponse.getStatus()).body(errorResponse);
+    }
+    @ExceptionHandler(AlreadyExistsException.class)
+    public ResponseEntity<ErrorResponse> handleAlreadyExistsException(AlreadyExistsException alreadyExistsException) {
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .message(alreadyExistsException.getMessage())
+                .status(HttpStatus.CONFLICT.value())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(errorResponse.getStatus()).body(errorResponse);
+    }
+    @ExceptionHandler(EntityInUseException.class)
+    public ResponseEntity<ErrorResponse> handleEntityInUseException(EntityInUseException entityInUseException) {
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .message(entityInUseException.getMessage())
+                .status(HttpStatus.CONFLICT.value())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.status(errorResponse.getStatus()).body(errorResponse);
+    }
+    // e.g. a project's manager is a user without the MANAGER role
+    @ExceptionHandler(InvalidUserRoleException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidUserRoleException(InvalidUserRoleException invalidUserRoleException) {
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .message(invalidUserRoleException.getMessage())
+                .status(HttpStatus.BAD_REQUEST.value())
                 .timestamp(LocalDateTime.now())
                 .build();
         return ResponseEntity.status(errorResponse.getStatus()).body(errorResponse);
